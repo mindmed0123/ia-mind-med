@@ -138,7 +138,7 @@ const Auth = () => {
               <p className="text-sm text-muted-foreground">
                 Ainda não tem conta?{" "}
                 <Link to="/cadastro" className="text-primary font-medium hover:underline">
-                  Comece seu teste de 7 dias
+                  Crie sua conta
                 </Link>
               </p>
             </div>

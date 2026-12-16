@@ -158,7 +158,9 @@ export default function Precos() {
         <div className="text-center mb-10">
           <h1 className="text-3xl md:text-4xl font-bold mb-3">Planos MindMed</h1>
           <p className="text-muted-foreground text-lg">
-            7 dias de teste. Escolha o plano que combina com o seu volume de consultas.
+            {/* O teste só existe no canal do convênio: mesma condição que exibe os valores do convênio. */}
+            {convenioDaConta && condicao.visao === 'aplicada' ? `${convenioDaConta.trialDias} dias de teste antes da primeira cobrança. ` : ''}
+            Escolha o plano que combina com o seu volume de consultas.
           </p>
         </div>
 
@@ -210,7 +212,7 @@ export default function Precos() {
                       'Processando...'
                     ) : (
                       <span className="flex items-center gap-2">
-                        {user ? 'Assinar agora' : 'Começar o teste'}
+                        {user ? 'Assinar agora' : 'Criar conta'}
                         <ArrowRight className="w-4 h-4" />
                       </span>
                     )}

@@ -28,7 +28,7 @@ const Email = (props: Props) => {
           <Section style={s.content}>
             <Heading style={s.h1}>{n ? `Sua conta está pronta, Dr(a). ${n}` : 'Sua conta está pronta'}</Heading>
             <Text style={s.text}>{greet}</Text>
-            <Text style={s.text}>Sua conta está ativa e seus 7 dias de teste começaram agora.</Text>
+            <Text style={s.text}>Sua conta está ativa.</Text>
             <Text style={s.text}>Antes de usar num atendimento real, vale ver funcionando. Deixamos um resumo de consulta pronto na plataforma — você clica uma vez e vê o laudo sendo montado.</Text>
             <Text style={s.text}>Não precisa de gravação, nem de paciente cadastrado. Leva menos de um minuto.</Text>
             <Section style={s.ctaSection}>
@@ -38,7 +38,7 @@ const Email = (props: Props) => {
             <Text style={s.text}>Nada é finalizado sem a sua aprovação.</Text>
             <Text style={s.text}>Qualquer dúvida, responda este e-mail — quem lê sou eu.</Text>
             <Text style={s.signature}>Pedro Suassuna<br/>MindMed</Text>
-            <Text style={s.small}>Nada foi cobrado ainda. A primeira cobrança acontece no 8º dia, e você pode cancelar em dois cliques até lá. Se continuar e não gostar, são 30 dias para pedir 100% de volta.</Text>
+            <Text style={s.small}>Nada foi cobrado. Se você assinar um plano e não gostar, são 30 dias para pedir 100% de volta.</Text>
           </Section>
         </Container>
       </Body>

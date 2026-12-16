@@ -148,9 +148,19 @@ Deno.serve(async (req) => {
 
       if (check.requiresPrior && !(await hasSent(p.id, check.requiresPrior))) continue
 
+      // "Dias de teste" só para quem está em período de teste de verdade
+      // (convênio ou conta legada); conta comum não tem teste.
+      const { data: sub } = await supabase
+        .from('subscriptions')
+        .select('status, trial_end')
+        .eq('user_id', p.id)
+        .maybeSingle()
+      const fimDoTeste = sub?.status === 'TRIALING' && sub.trial_end ? new Date(sub.trial_end).getTime() : 0
+      const diasDeTeste = fimDoTeste > now ? Math.ceil((fimDoTeste - now) / 86_400_000) : undefined
+
       await dispatch(check.template, p as Profile, {
         firstName: firstName(p.full_name),
-        daysRemaining: check.daysRemaining,
+        ...(typeof diasDeTeste === 'number' ? { daysRemaining: diasDeTeste } : {}),
       })
     }
   }

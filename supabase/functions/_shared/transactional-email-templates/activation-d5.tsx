@@ -7,7 +7,8 @@ import { APP_URL } from './config.ts'
 
 interface Props { firstName?: string; daysRemaining?: number }
 
-const Email = ({ firstName, daysRemaining = 9 }: Props) => {
+// daysRemaining só chega para contas em período de teste de verdade; sem ele, nada sobre teste.
+const Email = ({ firstName, daysRemaining }: Props) => {
   const greet = firstName ? `Dr(a). ${firstName}` : 'Doutor(a)'
   return (
     <Html lang="pt-BR" dir="ltr">
@@ -21,7 +22,7 @@ const Email = ({ firstName, daysRemaining = 9 }: Props) => {
           </Section>
           <Section style={s.content}>
             <Heading style={s.h1}>{greet}, posso te ajudar a começar</Heading>
-            <Text style={s.text}>Você está no 5º dia do seu trial e ainda não gerou o primeiro laudo. Isso acontece com mais médicos do que você imagina — normalmente por um desses motivos:</Text>
+            <Text style={s.text}>Você criou sua conta há alguns dias e ainda não gerou o primeiro laudo. Isso acontece com mais médicos do que você imagina — normalmente por um desses motivos:</Text>
             <ul style={s.list}>
               <li>A agenda não abriu espaço ainda</li>
               <li>Ficou com dúvida sobre como funciona na prática</li>
@@ -33,7 +34,7 @@ const Email = ({ firstName, daysRemaining = 9 }: Props) => {
             <Section style={s.ctaSection}>
               <Button style={s.ctaButton} href={`${APP_URL}`}>Entrar na MindMed →</Button>
             </Section>
-            <Text style={s.text}>Você tem {daysRemaining} dias ainda. Dá tempo de sobra.</Text>
+            {typeof daysRemaining === 'number' && <Text style={s.text}>Você ainda tem {daysRemaining} dias de teste. Dá tempo de sobra.</Text>}
             <Text style={s.signature}>Abraço,<br/><strong>Equipe MindMed</strong></Text>
           </Section>
         </Container>
@@ -44,7 +45,9 @@ const Email = ({ firstName, daysRemaining = 9 }: Props) => {
 
 export const template = {
   component: Email,
-  subject: (d: Record<string, any>) => `Dr(a). ${d.firstName || 'Doutor(a)'}, você ainda tem ${d.daysRemaining || 9} dias — posso te ajudar a começar`,
-  displayName: 'Ativação — D+5 sem laudo',
+  subject: (d: Record<string, any>) => typeof d.daysRemaining === 'number'
+    ? `Dr(a). ${d.firstName || 'Doutor(a)'}, você ainda tem ${d.daysRemaining} dias — posso te ajudar a começar`
+    : `Dr(a). ${d.firstName || 'Doutor(a)'}, posso te ajudar a começar?`,
+  displayName: 'Ativação — D+3 sem laudo',
   previewData: { firstName: 'Maria', daysRemaining: 9 },
 } satisfies TemplateEntry

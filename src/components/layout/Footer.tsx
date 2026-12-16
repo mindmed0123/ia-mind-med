@@ -26,7 +26,7 @@ const Footer = () => {
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>
                 <Link to="/cadastro" className="hover:text-primary transition-colors">
-                  Teste grátis de 7 dias
+                  Criar conta
                 </Link>
               </li>
               <li>
