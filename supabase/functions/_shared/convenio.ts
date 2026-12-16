@@ -60,6 +60,29 @@ export function condicaoConvenioAplicada(slug?: string | null, status?: string |
   return !!convenioPorSlug(slug) && (status === 'pendente' || status === 'confirmado');
 }
 
+/** O que a conta enxerga do convênio nas telas de planos. */
+export type VisaoConvenio = 'nada' | 'pedir' | 'aplicada';
+
+/**
+ * Sem origem no link, a conta não vê nada do convênio (obrigação contratual:
+ * a condição não é ofertada ao público geral). Negado volta a ver só a tabela.
+ */
+export function visaoConvenio(p: { origem?: string | null; parceiroSlug?: string | null; status?: string | null }): VisaoConvenio {
+  if (p.status === 'negado') return 'nada';
+  if (condicaoConvenioAplicada(p.parceiroSlug, p.status)) return 'aplicada';
+  if (convenioPorSlug(p.origem) && !p.status) return 'pedir';
+  return 'nada';
+}
+
+/**
+ * Quem pode pedir a condição: a conta que nasceu pelo link deste convênio, ou
+ * qualquer conta que chegue pela rota do convênio (o link é a credencial).
+ */
+export function podeRegistrarConsentimento(p: { origem?: string | null; slug: string; viaLink?: boolean }): boolean {
+  if (p.origem) return p.origem === p.slug;
+  return p.viaLink === true;
+}
+
 export type DecisaoCheckout =
   | { tipo: 'tabela' }
   | { tipo: 'convenio'; priceId: string; trialDias: number }

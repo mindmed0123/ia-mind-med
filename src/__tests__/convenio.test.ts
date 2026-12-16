@@ -91,3 +91,45 @@ describe('checkout do convênio', () => {
     expect(decidirCheckout({ ...base, plan: 'mindmed_pro', jaTeveAssinatura: true })).toEqual({ tipo: 'convenio', priceId: 'price_mensal', trialDias: 0 });
   });
 });
+
+import { podeRegistrarConsentimento, visaoConvenio } from '../../supabase/functions/_shared/convenio';
+import { formatarValorConvenio } from '@/lib/convenio';
+
+describe('quem enxerga o convênio nas telas de planos', () => {
+  it('conta que não veio pelo link não vê nada', () => {
+    expect(visaoConvenio({ origem: null, parceiroSlug: null, status: null })).toBe('nada');
+    expect(visaoConvenio({ origem: 'naoexiste', parceiroSlug: null, status: null })).toBe('nada');
+    expect(visaoConvenio({ origem: null, parceiroSlug: 'sbacv', status: null })).toBe('nada');
+  });
+  it('veio pelo link e ainda não consentiu: pode pedir', () => {
+    expect(visaoConvenio({ origem: 'sindmepa', parceiroSlug: null, status: null })).toBe('pedir');
+  });
+  it('pendente e confirmado veem a condição aplicada', () => {
+    expect(visaoConvenio({ origem: 'sindmepa', parceiroSlug: 'sindmepa', status: 'pendente' })).toBe('aplicada');
+    expect(visaoConvenio({ origem: 'sindmepa', parceiroSlug: 'sindmepa', status: 'confirmado' })).toBe('aplicada');
+  });
+  it('negado volta a ver só a tabela', () => {
+    expect(visaoConvenio({ origem: 'sindmepa', parceiroSlug: 'sindmepa', status: 'negado' })).toBe('nada');
+  });
+});
+
+describe('quem pode pedir a condição', () => {
+  it('conta criada pelo link do convênio', () => {
+    expect(podeRegistrarConsentimento({ origem: 'sindmepa', slug: 'sindmepa' })).toBe(true);
+  });
+  it('conta sem origem só pela rota do convênio', () => {
+    expect(podeRegistrarConsentimento({ origem: null, slug: 'sindmepa', viaLink: true })).toBe(true);
+    expect(podeRegistrarConsentimento({ origem: null, slug: 'sindmepa' })).toBe(false);
+    expect(podeRegistrarConsentimento({ origem: null, slug: 'sindmepa', viaLink: false })).toBe(false);
+  });
+  it('origem de outro convênio é recusada mesmo pela rota', () => {
+    expect(podeRegistrarConsentimento({ origem: 'outro', slug: 'sindmepa', viaLink: true })).toBe(false);
+  });
+});
+
+describe('valor do convênio vindo do servidor', () => {
+  it('formata centavos e ciclo', () => {
+    expect(formatarValorConvenio({ centavos: 149000, intervalo: 'year' })).toBe('R$ 1.490/ano');
+    expect(formatarValorConvenio({ centavos: 14950, intervalo: 'month' })).toBe('R$ 149,50/mês');
+  });
+});

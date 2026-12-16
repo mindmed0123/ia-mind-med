@@ -4,7 +4,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { z } from 'npm:zod@3.23.8'
-import { convenioPorSlug, cpfDigitos, cpfValido, textoConsentimento } from '../_shared/convenio.ts'
+import { convenioPorSlug, cpfDigitos, cpfValido, podeRegistrarConsentimento, textoConsentimento } from '../_shared/convenio.ts'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
@@ -14,6 +14,8 @@ const Body = z.object({
   cpf: z.string().max(20),
   consentimento: z.literal(true),
   versao: z.string().max(60),
+  // Pedido feito pela rota do convênio por quem já tinha conta: o link é a credencial.
+  viaLink: z.boolean().optional(),
 })
 
 function ipDeOrigem(req: Request): string | null {
@@ -59,8 +61,10 @@ Deno.serve(async (req) => {
       .select('convenio_origem, parceiro_slug, sindmepa_status')
       .eq('id', userId)
       .maybeSingle()
-    // Só contas criadas pelo link deste convênio. A origem é rastro; o vínculo vem abaixo.
-    if (!profile || profile.convenio_origem !== convenio.slug) return json({ error: 'CONTA_FORA_DO_CONVENIO' }, 403)
+    // Conta criada pelo link deste convênio, ou conta que chegou agora pela rota do convênio.
+    if (!profile || !podeRegistrarConsentimento({ origem: profile.convenio_origem, slug: convenio.slug, viaLink: parsed.data.viaLink })) {
+      return json({ error: 'CONTA_FORA_DO_CONVENIO' }, 403)
+    }
     if (profile.sindmepa_status) return json({ error: 'JA_REGISTRADO', status: profile.sindmepa_status }, 409)
     // O vínculo só é gravado quando nulo; conta já ligada a outro parceiro não é trocada.
     if (profile.parceiro_slug && profile.parceiro_slug !== convenio.slug) {
@@ -70,7 +74,8 @@ Deno.serve(async (req) => {
     const { data: updated, error: upErr } = await admin
       .from('profiles')
       .update({
-        // Vínculo e consentimento na mesma operação.
+        // Origem (quando ainda nula), vínculo e consentimento na mesma operação.
+        convenio_origem: profile.convenio_origem ?? convenio.slug,
         parceiro_slug: convenio.slug,
         sindmepa_cpf: cpfDigitos(parsed.data.cpf),
         sindmepa_consentimento_em: new Date().toISOString(),

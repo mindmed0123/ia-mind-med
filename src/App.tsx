@@ -6,16 +6,26 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 
 // Link exclusivo de convênio: slug válido abre o cadastro com a condição já
 // aplicada; qualquer outro valor cai no cadastro comum, sem erro.
+// Quem já chega logado vê o pedido da condição em vez do cadastro. A decisão é
+// tomada uma vez, na chegada, para o cadastro não ser trocado no meio do envio.
 function RotaConvenio() {
   const { search } = useLocation();
-  if (convenioPorSlug(new URLSearchParams(search).get('parceiro'))) return <MedicosTrial />;
-  return <Navigate to={`/cadastro${search}`} replace />;
+  const { user, loading } = useAuth();
+  const [logadoAoChegar, setLogadoAoChegar] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!loading) setLogadoAoChegar((atual) => (atual === null ? !!user : atual));
+  }, [loading, user]);
+  const convenio = convenioPorSlug(new URLSearchParams(search).get('parceiro'));
+  if (!convenio) return <Navigate to={`/cadastro${search}`} replace />;
+  if (logadoAoChegar === null) return null;
+  return logadoAoChegar && user ? <ConvenioLogado convenio={convenio} /> : <MedicosTrial />;
 }
-import { AuthProvider } from "@/contexts/AuthContext";
+import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import ConvenioLogado from "./pages/ConvenioLogado";
 import { DocumentGuards } from "@/components/signature/DocumentGuards";
 import { SubscriptionGuard } from "@/components/guards/SubscriptionGuard";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { convenioPorSlug } from "@/lib/convenio";
 import { Activity } from "lucide-react";
 

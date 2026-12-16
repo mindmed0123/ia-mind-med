@@ -55,3 +55,5 @@ project_id = "zwebwrbbrcmajkuptpwq"
     verify_jwt = false
   [functions.convenio-info]
     verify_jwt = false
+  [functions.convenio-condicao]
+    verify_jwt = false

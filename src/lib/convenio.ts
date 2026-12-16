@@ -24,3 +24,27 @@ export async function mensagemConvenioIndisponivel(error: unknown): Promise<stri
     return null;
   }
 }
+
+export { visaoConvenio, type VisaoConvenio } from '../../supabase/functions/_shared/convenio';
+
+/** Código de erro devolvido por uma edge function (campo `error` do corpo). */
+export async function codigoErroFuncao(error: unknown): Promise<string | null> {
+  try {
+    const ctx = (error as { context?: Response })?.context;
+    if (!ctx || typeof ctx.clone !== 'function') return null;
+    const body = await ctx.clone().json();
+    return typeof body?.error === 'string' ? body.error : null;
+  } catch {
+    return null;
+  }
+}
+
+export type ValorConvenio = { centavos: number; intervalo: 'month' | 'year' };
+
+/** Formata o valor vindo do servidor (centavos + ciclo) para exibição. */
+export function formatarValorConvenio(v: ValorConvenio): string {
+  const reais = v.centavos / 100;
+  const casas = v.centavos % 100 ? 2 : 0;
+  const fmt = reais.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+  return `R$ ${fmt}${v.intervalo === 'year' ? '/ano' : '/mês'}`;
+}

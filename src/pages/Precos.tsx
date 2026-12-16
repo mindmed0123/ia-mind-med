@@ -7,7 +7,9 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { getAttribution } from '@/lib/attribution';
-import { mensagemConvenioIndisponivel } from '@/lib/convenio';
+import { convenioPorSlug, mensagemConvenioIndisponivel } from '@/lib/convenio';
+import { useCondicaoConvenio } from '@/hooks/useCondicaoConvenio';
+import { CondicaoConvenioForm } from '@/components/convenio/CondicaoConvenioForm';
 import { trackViewContent, trackInitiateCheckout } from '@/lib/metaPixel';
 import { SUBSCRIPTION_PLANS, GUARANTEE_TEXT, BUSINESS_WHATSAPP_URL } from '@/lib/subscription-plans';
 import { useVagasFundador } from '@/hooks/useVagasFundador';
@@ -22,6 +24,9 @@ export default function Precos() {
   const { user } = useAuth();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const { restantes: vagasRestantes } = useVagasFundador();
+  // Convênio: só existe para a conta que veio pelo link; os valores vêm do servidor.
+  const { condicao, precoConvenio, recarregar } = useCondicaoConvenio();
+  const convenioDaConta = condicao.visao === 'nada' ? undefined : convenioPorSlug(condicao.slug);
   const [parceiroToken] = useState<string | null>(() => {
     try { return sessionStorage.getItem('mm_parceiro'); } catch { return null; }
   });
@@ -124,6 +129,32 @@ export default function Precos() {
           </div>
         )}
 
+        {convenioDaConta && condicao.visao === 'pedir' && (
+          <div className="mb-8 max-w-xl mx-auto space-y-3">
+            <p className="text-sm">
+              <strong>Você tem direito à condição {convenioDaConta.rotulo}.</strong> Informe seu CPF para aplicar o desconto.
+            </p>
+            <CondicaoConvenioForm
+              convenio={convenioDaConta}
+              indisponivel={condicao.disponivel === false}
+              onAplicada={() => { void recarregar(); }}
+            />
+          </div>
+        )}
+
+        {convenioDaConta && condicao.visao === 'aplicada' && (
+          condicao.precos ? (
+            <div className="mb-6 rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-center text-sm font-medium text-primary">
+              Condição {convenioDaConta.rotulo} aplicada à sua conta.
+            </div>
+          ) : (
+            <div role="alert" className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm text-amber-800">
+              A condição do convênio {convenioDaConta.rotulo} está indisponível no momento. A assinatura pelo convênio
+              fica bloqueada até a condição voltar; nenhuma cobrança é feita.
+            </div>
+          )
+        )}
+
         <div className="text-center mb-10">
           <h1 className="text-3xl md:text-4xl font-bold mb-3">Planos MindMed</h1>
           <p className="text-muted-foreground text-lg">
@@ -147,9 +178,9 @@ export default function Precos() {
                     <CardTitle className="text-xl">{plan.label}</CardTitle>
                     {plan.badge && <Badge variant={isSelected ? 'default' : 'secondary'}>{plan.badge}</Badge>}
                   </div>
-                  {precoComDesconto(plan) ? (
+                  {(precoConvenio(plan.id) ?? precoComDesconto(plan)) ? (
                     <div className="mt-2 flex items-baseline gap-2 flex-wrap">
-                      <p className="text-3xl font-bold">{precoComDesconto(plan)}</p>
+                      <p className="text-3xl font-bold">{precoConvenio(plan.id) ?? precoComDesconto(plan)}</p>
                       <p className="text-sm text-muted-foreground line-through">{plan.price}</p>
                     </div>
                   ) : (

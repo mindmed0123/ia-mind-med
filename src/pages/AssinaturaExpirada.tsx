@@ -1,4 +1,6 @@
-import { mensagemConvenioIndisponivel } from '@/lib/convenio';
+import { convenioPorSlug, mensagemConvenioIndisponivel } from '@/lib/convenio';
+import { useCondicaoConvenio } from '@/hooks/useCondicaoConvenio';
+import { CondicaoConvenioForm } from '@/components/convenio/CondicaoConvenioForm';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -15,6 +17,9 @@ export default function AssinaturaExpirada() {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
   const { subscription } = useAppState();
+  // Convênio: só existe para a conta que veio pelo link; os valores vêm do servidor.
+  const { condicao, precoConvenio, recarregar } = useCondicaoConvenio();
+  const convenioDaConta = condicao.visao === 'nada' ? undefined : convenioPorSlug(condicao.slug);
   const [loading, setLoading] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlanId>(() =>
     getSubscriptionPlanId(subscription?.plan, subscription?.billingCycle, subscription?.planOrigem)
@@ -115,6 +120,19 @@ export default function AssinaturaExpirada() {
               </p>
             </div>
 
+            {convenioDaConta && condicao.visao === 'pedir' && (
+              <div className="space-y-3">
+                <p className="text-sm">
+                  <strong>Você tem direito à condição {convenioDaConta.rotulo}.</strong> Informe seu CPF para aplicar o desconto.
+                </p>
+                <CondicaoConvenioForm
+                  convenio={convenioDaConta}
+                  indisponivel={condicao.disponivel === false}
+                  onAplicada={() => { void recarregar(); }}
+                />
+              </div>
+            )}
+
             <div className="space-y-2">
               <p className="text-sm font-medium text-foreground">Escolha seu plano</p>
               <div className="grid gap-2">
@@ -127,7 +145,7 @@ export default function AssinaturaExpirada() {
                     onClick={() => setSelectedPlan(plan.id)}
                   >
                     <span>{plan.label}</span>
-                    <span className="text-xs opacity-80">{plan.price}</span>
+                    <span className="text-xs opacity-80">{precoConvenio(plan.id) ?? plan.price}</span>
                   </Button>
                 ))}
               </div>
