@@ -72,7 +72,7 @@ export const useQuota = () => {
           window.location.assign('/medicos/assinatura-expirada?motivo=limite');
           toast({
             title: 'Limite atingido',
-            description: 'Você usou as 5 consultas do plano Free deste mês. Assine o Pro para continuar sem limites.',
+            description: 'Você usou as 5 consultas gratuitas da sua conta. Assine o Pro para continuar sem limites.',
             variant: 'destructive'
           });
         } else {

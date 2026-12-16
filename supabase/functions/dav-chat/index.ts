@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
   const { data: quota, error: quotaErr } = await service.rpc('consume_free_chat', { p_user_id: userId });
   if (quotaErr) return json({ error: 'Não foi possível verificar seu plano.' }, 500);
   if (!(quota as { allowed?: boolean })?.allowed) {
-    return json({ error: 'Você usou as 10 mensagens do MindChat do plano Free neste mês. Assine o Pro para continuar sem limites.', code: 'FREE_LIMIT_CHAT' }, 402);
+    return json({ error: 'Você usou as 10 mensagens do MindChat do plano Free. Assine o Pro para continuar sem limites.', code: 'FREE_LIMIT_CHAT' }, 402);
   }
 
   let laudo: Record<string, unknown> | null = null;
