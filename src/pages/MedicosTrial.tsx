@@ -251,7 +251,7 @@ export default function MedicosTrial() {
                   <span className="font-semibold text-foreground">Garantia total</span>
                 </div>
                 <ul className="space-y-2 text-muted-foreground">
-                  <li>• Plano Free sem cartão: 5 consultas e 10 mensagens do MindChat, no total, sem renovação</li>
+                  <li>• Plano Free sem cartão: 5 consultas gratuitas, sem renovação · 10 mensagens do MindChat por mês</li>
                   <li>• Nada é cobrado para começar</li>
                   <li>• No Pro, cancele em dois cliques, dentro da plataforma</li>
                   <li>• Garantia de 30 dias após a primeira cobrança do Pro</li>
