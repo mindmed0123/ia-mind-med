@@ -127,6 +127,13 @@
       "when": 1797442756505,
       "tag": "0017_convenio_sindmepa_elegibilidade",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797444355480,
+      "tag": "0018_convenio_origem_separada_do_vinculo",
+      "breakpoints": true
     }
   ]
 }

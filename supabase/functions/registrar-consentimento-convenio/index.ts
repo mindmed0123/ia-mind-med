@@ -1,5 +1,6 @@
 // Registra CPF + consentimento destacado do convênio para a conta que nasceu
-// pelo link exclusivo. Só o servidor grava esses campos.
+// pelo link exclusivo (profiles.convenio_origem). É aqui, e só com o
+// consentimento, que a conta passa a ser vinculada ao parceiro.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { z } from 'npm:zod@3.23.8'
@@ -55,16 +56,22 @@ Deno.serve(async (req) => {
 
     const { data: profile } = await admin
       .from('profiles')
-      .select('parceiro_slug, sindmepa_status')
+      .select('convenio_origem, parceiro_slug, sindmepa_status')
       .eq('id', userId)
       .maybeSingle()
-    // Só contas criadas pelo link do convênio (vínculo gravado na criação).
-    if (!profile || profile.parceiro_slug !== convenio.slug) return json({ error: 'CONTA_FORA_DO_CONVENIO' }, 403)
+    // Só contas criadas pelo link deste convênio. A origem é rastro; o vínculo vem abaixo.
+    if (!profile || profile.convenio_origem !== convenio.slug) return json({ error: 'CONTA_FORA_DO_CONVENIO' }, 403)
     if (profile.sindmepa_status) return json({ error: 'JA_REGISTRADO', status: profile.sindmepa_status }, 409)
+    // O vínculo só é gravado quando nulo; conta já ligada a outro parceiro não é trocada.
+    if (profile.parceiro_slug && profile.parceiro_slug !== convenio.slug) {
+      return json({ error: 'CONTA_VINCULADA_A_OUTRO_PARCEIRO' }, 409)
+    }
 
     const { data: updated, error: upErr } = await admin
       .from('profiles')
       .update({
+        // Vínculo e consentimento na mesma operação.
+        parceiro_slug: convenio.slug,
         sindmepa_cpf: cpfDigitos(parsed.data.cpf),
         sindmepa_consentimento_em: new Date().toISOString(),
         sindmepa_consentimento_versao: convenio.consentimentoVersao,
@@ -73,6 +80,7 @@ Deno.serve(async (req) => {
       })
       .eq('id', userId)
       .is('sindmepa_status', null)
+      .or(`parceiro_slug.is.null,parceiro_slug.eq.${convenio.slug}`)
       .select('id')
     if (upErr) throw upErr
     if (!updated?.length) return json({ error: 'JA_REGISTRADO' }, 409)

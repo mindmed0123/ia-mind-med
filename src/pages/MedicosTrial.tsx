@@ -124,7 +124,8 @@ export default function MedicosTrial() {
             full_name: formData.name,
             ...getAttribution(),
             ...(planParam ? { plan_inicial: planParam } : {}),
-            ...(convenio ? { convenio_slug: convenio.slug } : {}),
+            // Só a origem: o vínculo com o convênio nasce do consentimento, no servidor.
+            ...(convenio ? { convenio_origem: convenio.slug } : {}),
           },
         },
       });

@@ -1521,6 +1521,7 @@ export type Database = {
           clinic_name: string | null
           conselho: string | null
           consultas_gratuitas_usadas: number
+          convenio_origem: string | null
           created_at: string
           crm: string | null
           crm_uf: string | null
@@ -1572,6 +1573,7 @@ export type Database = {
           clinic_name?: string | null
           conselho?: string | null
           consultas_gratuitas_usadas?: number
+          convenio_origem?: string | null
           created_at?: string
           crm?: string | null
           crm_uf?: string | null
@@ -1622,6 +1624,7 @@ export type Database = {
           clinic_name?: string | null
           conselho?: string | null
           consultas_gratuitas_usadas?: number
+          convenio_origem?: string | null
           created_at?: string
           crm?: string | null
           crm_uf?: string | null

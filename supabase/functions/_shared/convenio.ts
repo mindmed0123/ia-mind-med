@@ -1,6 +1,7 @@
 // Convênios com link exclusivo. Sem secrets e sem runtime Deno: usado pela
 // tela de cadastro, pelas edge functions e pelos testes.
-// Mantenha a lista de slugs igual à função SQL public.handle_new_user.
+// Mantenha a lista de slugs igual à função SQL public.handle_new_user e ao
+// CHECK de profiles.convenio_origem.
 import { CATALOGO_PARCEIROS } from './parceiro-restricoes.ts';
 
 export type Convenio = {
