@@ -26,6 +26,7 @@ import { template as winbackD15 } from './winback-d15.tsx'
 import { template as upgradePrompt } from './upgrade-prompt.tsx'
 import { template as paymentFailed } from './payment-failed.tsx'
 import { template as farmacovigilanciaNotificacao } from './farmacovigilancia-notificacao.tsx'
+import { template as convenioNegado } from './convenio-negado.tsx'
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'trial-reminder': trialReminder,
@@ -45,4 +46,5 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'upgrade-prompt': upgradePrompt,
   'payment-failed': paymentFailed,
   'farmacovigilancia-notificacao': farmacovigilanciaNotificacao,
+  'convenio-negado': convenioNegado,
 }

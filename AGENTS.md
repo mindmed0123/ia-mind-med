@@ -21,3 +21,5 @@
 - Clinical PDFs (medical report, CRP session record, prescription) are drawn as vector pages on src/lib/pdf-kit from structured documents built in _shared/laudo-document and _shared/receita-document (shared so server and tests use the same mapping); the HTML path is only a fallback.
 
 - Free-tier limits are enforced in the database (laudos insert trigger + consume_free_chat via usage_counters, monthly keys) and is_paid_user decides paid access; client checks are UX only, and status rows are never rewritten to 'free' so trial e-mail rules keep working.
+- Convênio links are defined in the secret-free _shared/convenio.ts (slug, consent text per version, eligibility, checkout decision) shared by UI, edge functions and tests; convênio price ids come only from secrets via _shared/convenio-precos, and a missing one refuses checkout instead of charging the list price.
+- Convênio eligibility fields on profiles are server-written only (trigger-protected); the partner link is set by handle_new_user from the signup metadata, and consent text versions are immutable rows mirrored in convenio_consentimento_textos.

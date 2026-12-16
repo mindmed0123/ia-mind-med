@@ -366,6 +366,28 @@ export type Database = {
         }
         Relationships: []
       }
+      convenio_consentimento_textos: {
+        Row: {
+          created_at: string
+          parceiro_slug: string
+          texto: string
+          versao: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          parceiro_slug: string
+          texto: string
+          versao: string
+        }
+        Update: {
+          created_at?: string
+          parceiro_slug?: string
+          texto?: string
+          versao?: string
+        }
+        Relationships: []
+      }
       conversion_events_sent: {
         Row: {
           created_at: string
@@ -1528,6 +1550,12 @@ export type Database = {
           registro_numero: string | null
           registro_uf: string | null
           signature_image_url: string | null
+          sindmepa_confirmado_em: string | null
+          sindmepa_consentimento_em: string | null
+          sindmepa_consentimento_ip: string | null
+          sindmepa_consentimento_versao: string | null
+          sindmepa_cpf: string | null
+          sindmepa_status: string | null
           specialty: string | null
           stamp_image_url: string | null
           updated_at: string
@@ -1573,6 +1601,12 @@ export type Database = {
           registro_numero?: string | null
           registro_uf?: string | null
           signature_image_url?: string | null
+          sindmepa_confirmado_em?: string | null
+          sindmepa_consentimento_em?: string | null
+          sindmepa_consentimento_ip?: string | null
+          sindmepa_consentimento_versao?: string | null
+          sindmepa_cpf?: string | null
+          sindmepa_status?: string | null
           specialty?: string | null
           stamp_image_url?: string | null
           updated_at?: string
@@ -1617,6 +1651,12 @@ export type Database = {
           registro_numero?: string | null
           registro_uf?: string | null
           signature_image_url?: string | null
+          sindmepa_confirmado_em?: string | null
+          sindmepa_consentimento_em?: string | null
+          sindmepa_consentimento_ip?: string | null
+          sindmepa_consentimento_versao?: string | null
+          sindmepa_cpf?: string | null
+          sindmepa_status?: string | null
           specialty?: string | null
           stamp_image_url?: string | null
           updated_at?: string

@@ -4,8 +4,11 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 
-function RedirectCadastro() {
+// Link exclusivo de convênio: slug válido abre o cadastro com a condição já
+// aplicada; qualquer outro valor cai no cadastro comum, sem erro.
+function RotaConvenio() {
   const { search } = useLocation();
+  if (convenioPorSlug(new URLSearchParams(search).get('parceiro'))) return <MedicosTrial />;
   return <Navigate to={`/cadastro${search}`} replace />;
 }
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -13,6 +16,7 @@ import { DocumentGuards } from "@/components/signature/DocumentGuards";
 import { SubscriptionGuard } from "@/components/guards/SubscriptionGuard";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { lazy, Suspense } from "react";
+import { convenioPorSlug } from "@/lib/convenio";
 import { Activity } from "lucide-react";
 
 // Eager load: auth page (entry point)
@@ -86,7 +90,7 @@ const App = () => (
                 {/* Public routes */}
                 <Route path="/" element={<Auth />} />
                 <Route path="/cadastro" element={<MedicosTrial />} />
-                <Route path="/medicos/teste-gratis" element={<RedirectCadastro />} />
+                <Route path="/medicos/teste-gratis" element={<RotaConvenio />} />
                 <Route path="/medicos/assinatura-expirada" element={<AssinaturaExpirada />} />
                 <Route path="/convite/trial-vip-2024" element={<TrialConvite />} />
                 <Route path="/unsubscribe" element={<Unsubscribe />} />

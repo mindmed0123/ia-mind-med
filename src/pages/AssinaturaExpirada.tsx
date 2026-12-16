@@ -1,3 +1,4 @@
+import { mensagemConvenioIndisponivel } from '@/lib/convenio';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -65,7 +66,7 @@ export default function AssinaturaExpirada() {
         throw new Error('Não foi possível criar a sessão de checkout');
       }
     } catch (error: any) {
-      toast.error(error.message || 'Erro ao processar');
+      toast.error((await mensagemConvenioIndisponivel(error)) || error.message || 'Erro ao processar');
     } finally {
       setLoading(false);
     }

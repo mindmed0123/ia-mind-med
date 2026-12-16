@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { getAttribution } from '@/lib/attribution';
+import { mensagemConvenioIndisponivel } from '@/lib/convenio';
 import { trackViewContent, trackInitiateCheckout } from '@/lib/metaPixel';
 import { SUBSCRIPTION_PLANS, GUARANTEE_TEXT, BUSINESS_WHATSAPP_URL } from '@/lib/subscription-plans';
 import { useVagasFundador } from '@/hooks/useVagasFundador';
@@ -101,6 +102,7 @@ export default function Precos() {
     } catch (err: any) {
       console.error('checkout error', err);
       toast.error(
+        (await mensagemConvenioIndisponivel(err)) ??
         'Não conseguimos abrir o pagamento agora. Sua conta continua ativa — tente de novo em instantes ou fale com o suporte no WhatsApp.'
       );
     } finally {

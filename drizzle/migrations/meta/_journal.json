@@ -120,6 +120,13 @@
       "when": 1795717539704,
       "tag": "0016_laudo_demo_um_por_conta",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797442756505,
+      "tag": "0017_convenio_sindmepa_elegibilidade",
+      "breakpoints": true
     }
   ]
 }

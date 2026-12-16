@@ -10,6 +10,9 @@ import { getAttribution } from '@/lib/attribution';
 import { trackViewContent, trackCompleteRegistration } from '@/lib/metaPixel';
 import { validatePhone } from '@/lib/validation';
 import { planFromSiteParam } from '@/lib/subscription-plans';
+import { Checkbox } from '@/components/ui/checkbox';
+import { convenioPorSlug, textoConsentimento } from '@/lib/convenio';
+import { isValidCpf, maskCpf } from '@/lib/cpf';
 import {
   Brain,
   Shield,
@@ -52,6 +55,26 @@ export default function MedicosTrial() {
     password: '',
   });
 
+  // Link exclusivo do convênio: slug validado contra o catálogo; desconhecido = cadastro comum.
+  const convenio = useMemo(() => convenioPorSlug(searchParams.get('parceiro')), [searchParams]);
+  const [cpf, setCpf] = useState('');
+  const [consentimento, setConsentimento] = useState(false);
+  const [cpfTouched, setCpfTouched] = useState(false);
+  const [convenioIndisponivel, setConvenioIndisponivel] = useState(false);
+  const cpfOk = isValidCpf(cpf);
+  // CPF só é exigido de quem dá o consentimento; sem ele o cadastro segue normal.
+  const cpfComErro = !!convenio && !cpfOk && (consentimento ? cpfTouched : cpfTouched && cpf.length > 0);
+
+  useEffect(() => {
+    if (!convenio) return;
+    let ativo = true;
+    supabase.functions
+      .invoke('convenio-info', { body: { slug: convenio.slug } })
+      .then(({ data }) => { if (ativo && data?.valido && data.disponivel === false) setConvenioIndisponivel(true); })
+      .catch(() => {});
+    return () => { ativo = false; };
+  }, [convenio]);
+
   const canceled = searchParams.get('checkout') === 'canceled';
   // Plano escolhido no site (first-touch): free, pro_mensal ou pro_anual.
   const [planParam] = useState<string | null>(() => {
@@ -69,7 +92,7 @@ export default function MedicosTrial() {
   // Parceiro: apenas carrega adiante; a validação é no servidor
   useEffect(() => {
     const parceiro = searchParams.get('parceiro');
-    if (parceiro) {
+    if (parceiro && !convenioPorSlug(parceiro)) {
       try { sessionStorage.setItem('mm_parceiro', parceiro.slice(0, 100)); } catch { /* ignore */ }
     }
   }, [searchParams]);
@@ -86,6 +109,8 @@ export default function MedicosTrial() {
     setTouched({ whatsapp: true, password: true });
 
     if (!phoneOk || !passwordOk) return;
+    const comConsentimento = !!convenio && consentimento;
+    if (comConsentimento && !cpfOk) { setCpfTouched(true); return; }
 
     setLoading(true);
 
@@ -99,6 +124,7 @@ export default function MedicosTrial() {
             full_name: formData.name,
             ...getAttribution(),
             ...(planParam ? { plan_inicial: planParam } : {}),
+            ...(convenio ? { convenio_slug: convenio.slug } : {}),
           },
         },
       });
@@ -128,6 +154,15 @@ export default function MedicosTrial() {
 
       if (profileError) {
         console.error('Erro ao salvar WhatsApp no perfil:', profileError);
+      }
+
+      if (convenio && comConsentimento) {
+        const { error: convenioError } = await supabase.functions.invoke('registrar-consentimento-convenio', {
+          body: { slug: convenio.slug, cpf, consentimento: true, versao: convenio.consentimentoVersao },
+        });
+        if (convenioError) {
+          toast.error(`Sua conta foi criada, mas não conseguimos registrar a condição ${convenio.rotulo}. Fale com o suporte no WhatsApp.`);
+        }
       }
 
       const checkoutPlan = planFromSiteParam(planParam);
@@ -324,6 +359,47 @@ export default function MedicosTrial() {
                     ))}
                   </ul>
                 </div>
+
+                {convenio && (
+                  <fieldset className="space-y-3 rounded-lg border border-primary/40 bg-primary/5 p-4">
+                    <legend className="px-1 text-sm font-semibold text-primary">Condição {convenio.rotulo}</legend>
+                    {convenioIndisponivel && (
+                      <p role="alert" className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md p-2">
+                        A condição do convênio {convenio.rotulo} está indisponível no momento. Você pode criar sua conta
+                        agora, sem nenhuma cobrança; a assinatura pelo convênio fica bloqueada até a condição voltar.
+                      </p>
+                    )}
+                    <div className="space-y-2">
+                      <Label htmlFor="cpf">CPF</Label>
+                      <Input
+                        id="cpf"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        placeholder="000.000.000-00"
+                        value={cpf}
+                        onChange={(e) => setCpf(maskCpf(e.target.value))}
+                        onBlur={() => setCpfTouched(true)}
+                        aria-invalid={cpfComErro}
+                      />
+                      {/* Linha sempre presente: o aviso não desloca a caixa de consentimento no meio do clique. */}
+                      <p className="text-xs text-destructive min-h-4" aria-live="polite">
+                        {cpfComErro ? 'CPF inválido. Confira os números.' : ''}
+                      </p>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <Checkbox
+                        id="consentimento-convenio"
+                        checked={consentimento}
+                        onCheckedChange={(v) => setConsentimento(v === true)}
+                        className="mt-0.5"
+                      />
+                      <Label htmlFor="consentimento-convenio" className="text-sm font-normal leading-snug cursor-pointer">
+                        {textoConsentimento(convenio)}
+                      </Label>
+                    </div>
+                  </fieldset>
+                )}
 
                 <Button type="submit" className="w-full h-12 text-lg" disabled={loading}>
                   {loading ? (

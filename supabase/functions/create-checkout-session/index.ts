@@ -4,6 +4,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { resolverParceiro, PLANOS_COM_CUPOM } from "../_shared/parceiros.ts";
 import { safeAppOrigin } from "../_shared/allowed-origin.ts";
 import { PRO_ANNUAL_PRICE_ID } from "../_shared/stripe-subscription-sync.ts";
+import { decidirCheckout, ERRO_CONVENIO_INDISPONIVEL, MENSAGEM_CONVENIO_INDISPONIVEL } from "../_shared/convenio.ts";
+import { precosConvenio } from "../_shared/convenio-precos.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -78,8 +80,6 @@ serve(async (req) => {
 
     // Parceiro: token inválido/ausente é ignorado em silêncio
     const p = resolverParceiro(parceiro);
-    const discounts = p && PLANOS_COM_CUPOM.includes(plan) ? [{ coupon: p.cupom }] : undefined;
-    const parceiroMeta: Record<string, string> = discounts && p ? { parceiro: p.slug } : {};
 
     // Sanitiza atribuição: só strings conhecidas, máximo 200 caracteres cada
     const attr: Record<string, string> = {};
@@ -102,21 +102,10 @@ serve(async (req) => {
       throw new Error(`Invalid plan: ${plan}`);
     }
 
-    const priceId = PRICES[plan];
-    if (!priceId) {
-      return new Response(
-        JSON.stringify({ error: `Price ID não configurado para o plano: ${plan}` }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Free → Pro: sem período de teste; a garantia de 30 dias cobre o risco.
-    const trialDays: number | undefined = undefined;
-
     // Atribuição first-touch salva no perfil completa o que o navegador não trouxe.
     const { data: prof } = await supabase
       .from("profiles")
-      .select("utm_source, utm_medium, utm_campaign, utm_content, utm_term, gclid, fbclid, fbc, fbp, mm_lp, landing_page, plan_inicial")
+      .select("utm_source, utm_medium, utm_campaign, utm_content, utm_term, gclid, fbclid, fbc, fbp, mm_lp, landing_page, plan_inicial, parceiro_slug, sindmepa_status")
       .eq("id", userId)
       .maybeSingle();
     if (prof) {
@@ -127,7 +116,50 @@ serve(async (req) => {
       if (!attr.landing_path && typeof prof.landing_page === "string" && prof.landing_page) attr.landing_path = prof.landing_page.slice(0, 200);
       if (typeof prof.plan_inicial === "string" && prof.plan_inicial) attr.plan_inicial = prof.plan_inicial.slice(0, 20);
     }
-    logStep("Trial policy", { plan, trialDays: trialDays ?? 0 });
+
+    // Canal do convênio: preço próprio (secrets) e teste de 7 dias na primeira assinatura.
+    // Conta do convênio nunca cai no preço de tabela em silêncio.
+    const { data: subAtual } = await supabase
+      .from("subscriptions")
+      .select("stripe_subscription_id")
+      .eq("user_id", userId)
+      .maybeSingle();
+    const decisao = decidirCheckout({
+      plan,
+      parceiroSlug: prof?.parceiro_slug,
+      status: prof?.sindmepa_status,
+      precos: prof?.parceiro_slug ? precosConvenio(prof.parceiro_slug) : {},
+      jaTeveAssinatura: !!subAtual?.stripe_subscription_id,
+    });
+    if (decisao.tipo === "indisponivel") {
+      console.error(`[CREATE-CHECKOUT] Convênio ${prof?.parceiro_slug}: secret do preço ausente para o plano ${plan}; checkout recusado`);
+      return new Response(
+        JSON.stringify({ error: ERRO_CONVENIO_INDISPONIVEL, message: MENSAGEM_CONVENIO_INDISPONIVEL }),
+        { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    const noConvenio = decisao.tipo === "convenio";
+
+    // Cupom de parceiro (caminho antigo): nunca somado ao preço do convênio,
+    // nem aplicado a quem teve a filiação negada.
+    const filiacaoNegada = prof?.sindmepa_status === "negado" && p?.slug === prof?.parceiro_slug;
+    const discounts = p && !noConvenio && !filiacaoNegada && PLANOS_COM_CUPOM.includes(plan) ? [{ coupon: p.cupom }] : undefined;
+    const parceiroMeta: Record<string, string> = noConvenio
+      ? { parceiro: prof!.parceiro_slug as string, convenio: prof!.parceiro_slug as string, convenio_status: String(prof!.sindmepa_status) }
+      : discounts && p ? { parceiro: p.slug } : {};
+
+    const priceId = noConvenio ? decisao.priceId : PRICES[plan];
+    if (!priceId) {
+      return new Response(
+        JSON.stringify({ error: `Price ID não configurado para o plano: ${plan}` }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Free → Pro: sem período de teste; a garantia de 30 dias cobre o risco.
+    // Só o canal do convênio tem teste antes da primeira cobrança.
+    const trialDays: number | undefined = noConvenio && decisao.trialDias > 0 ? decisao.trialDias : undefined;
+    logStep("Trial policy", { plan, trialDays: trialDays ?? 0, convenio: noConvenio });
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 

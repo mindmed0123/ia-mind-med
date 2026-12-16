@@ -1,3 +1,4 @@
+import { mensagemConvenioIndisponivel } from '@/lib/convenio';
 import { useState } from 'react';
 import { useQuota } from '@/hooks/useQuota';
 import { useAuth } from '@/contexts/AuthContext';
@@ -25,7 +26,7 @@ export const QuotaDisplay = () => {
       if (error) throw error;
       if (data?.url) window.location.href = data.url;
     } catch (err: any) {
-      toast.error(err.message || 'Erro ao processar');
+      toast.error((await mensagemConvenioIndisponivel(err)) || err.message || 'Erro ao processar');
     } finally {
       setActionLoading(false);
     }

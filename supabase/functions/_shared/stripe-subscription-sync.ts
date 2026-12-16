@@ -23,6 +23,8 @@ export function knownPriceIds(): Set<string> {
       "STRIPE_PRICE_PRO_MONTHLY",
       "STRIPE_PRICE_PRO_ANNUAL",
       "STRIPE_PRICE_FUNDADOR",
+      "STRIPE_PRICE_SINDMEPA_MENSAL",
+      "STRIPE_PRICE_SINDMEPA_ANUAL",
     ].map((k) => Deno.env.get(k)).filter((v): v is string => !!v)],
   );
 }
@@ -35,6 +37,8 @@ function planFromPrice(priceId: string | undefined): string | null {
     STRIPE_PRICE_PRO_MONTHLY: "mindmed_pro",
     STRIPE_PRICE_PRO_ANNUAL: "mindmed_pro_anual",
     STRIPE_PRICE_FUNDADOR: "mindmed_fundador",
+    STRIPE_PRICE_SINDMEPA_MENSAL: "mindmed_pro",
+    STRIPE_PRICE_SINDMEPA_ANUAL: "mindmed_pro_anual",
   };
   for (const [env, plan] of Object.entries(map)) {
     if (Deno.env.get(env) === priceId) return plan;
