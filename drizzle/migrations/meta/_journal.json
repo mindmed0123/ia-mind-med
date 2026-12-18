@@ -148,6 +148,20 @@
       "when": 1797604163518,
       "tag": "0020_parceiros_leitura_so_colunas_publicas",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797605022988,
+      "tag": "0021_parceiro_troca_de_conta_encerra_cortesia",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797605067570,
+      "tag": "0022_parceiro_cortesia_encerrada_volta_ao_free",
+      "breakpoints": true
     }
   ]
 }

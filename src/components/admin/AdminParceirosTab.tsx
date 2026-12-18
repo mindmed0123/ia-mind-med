@@ -104,7 +104,9 @@ export function AdminParceirosTab() {
       const r = await chamar({ acao: 'vincular', slug: p.slug, email });
       toast.success(r?.cortesia === 'ja_assinante'
         ? 'Conta vinculada. Ela já tem assinatura paga, então a cortesia não foi aplicada.'
-        : 'Conta vinculada, com MindMed Pro de cortesia.');
+        : r?.cortesia_anterior_encerrada
+          ? 'Conta vinculada, com MindMed Pro de cortesia. A conta anterior voltou ao plano gratuito.'
+          : 'Conta vinculada, com MindMed Pro de cortesia.');
       setEmails((m) => ({ ...m, [p.slug]: '' }));
       await recarregar();
     } catch (err) {
