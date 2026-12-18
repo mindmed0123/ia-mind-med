@@ -1250,6 +1250,51 @@ export type Database = {
         }
         Relationships: []
       }
+      parceiros: {
+        Row: {
+          ativo: boolean
+          comissao_pct: number
+          conta_id: string | null
+          created_at: string
+          franquia_gratuita: number
+          nome: string
+          slug: string
+          somente_documentacao: boolean
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          comissao_pct?: number
+          conta_id?: string | null
+          created_at?: string
+          franquia_gratuita?: number
+          nome: string
+          slug: string
+          somente_documentacao?: boolean
+          tipo: string
+        }
+        Update: {
+          ativo?: boolean
+          comissao_pct?: number
+          conta_id?: string | null
+          created_at?: string
+          franquia_gratuita?: number
+          nome?: string
+          slug?: string
+          somente_documentacao?: boolean
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parceiros_conta_id_fkey"
+            columns: ["conta_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       patient_documents: {
         Row: {
           ai_analysis: Json | null
@@ -1532,6 +1577,7 @@ export type Database = {
           fbc: string | null
           fbclid: string | null
           fbp: string | null
+          franquia_total: number
           full_name: string | null
           gclid: string | null
           id: string
@@ -1584,6 +1630,7 @@ export type Database = {
           fbc?: string | null
           fbclid?: string | null
           fbp?: string | null
+          franquia_total?: number
           full_name?: string | null
           gclid?: string | null
           id: string
@@ -1635,6 +1682,7 @@ export type Database = {
           fbc?: string | null
           fbclid?: string | null
           fbp?: string | null
+          franquia_total?: number
           full_name?: string | null
           gclid?: string | null
           id?: string
@@ -1670,7 +1718,15 @@ export type Database = {
           utm_term?: string | null
           whatsapp?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_parceiro_slug_fkey"
+            columns: ["parceiro_slug"]
+            isOneToOne: false
+            referencedRelation: "parceiros"
+            referencedColumns: ["slug"]
+          },
+        ]
       }
       specialty_templates: {
         Row: {
@@ -2206,6 +2262,11 @@ export type Database = {
         }
         Returns: string
       }
+      admin_parceiro_vincular_conta: {
+        Args: { p_actor: string; p_email: string; p_slug: string }
+        Returns: Json
+      }
+      admin_parceiros_lista: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_revenue_series: {
         Args: { p_from: string; p_granularity?: string; p_to: string }
         Returns: {
@@ -2349,6 +2410,8 @@ export type Database = {
         }
         Returns: number
       }
+      parceiro_metricas: { Args: { p_slug: string }; Returns: Json }
+      parceiro_painel: { Args: Record<PropertyKey, never>; Returns: Json }
       parceiro_somente_documentacao: {
         Args: { _user_id: string }
         Returns: boolean

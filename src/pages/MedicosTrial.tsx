@@ -41,7 +41,10 @@ const PASSWORD_RULES = [
   { label: 'Um número', test: (p: string) => /[0-9]/.test(p) },
 ];
 
-export default function MedicosTrial() {
+/** Parceiro médico que indicou a conta (link /p/<slug>), já validado contra a tabela. */
+export type ParceiroLink = { slug: string; nome: string; franquia: number };
+
+export default function MedicosTrial({ parceiro }: { parceiro?: ParceiroLink } = {}) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(false);
@@ -56,7 +59,8 @@ export default function MedicosTrial() {
   });
 
   // Link exclusivo do convênio: slug validado contra o catálogo; desconhecido = cadastro comum.
-  const convenio = useMemo(() => convenioPorSlug(searchParams.get('parceiro')), [searchParams]);
+  // No link de parceiro médico não existe convênio: sem CPF, sem consentimento.
+  const convenio = useMemo(() => (parceiro ? undefined : convenioPorSlug(searchParams.get('parceiro'))), [searchParams, parceiro]);
   const [cpf, setCpf] = useState('');
   const [consentimento, setConsentimento] = useState(false);
   const [cpfTouched, setCpfTouched] = useState(false);
@@ -126,6 +130,8 @@ export default function MedicosTrial() {
             ...(planParam ? { plan_inicial: planParam } : {}),
             // Só a origem: o vínculo com o convênio nasce do consentimento, no servidor.
             ...(convenio ? { convenio_origem: convenio.slug } : {}),
+            // Indicação de parceiro: o servidor confere o slug e grava vínculo e franquia.
+            ...(parceiro ? { parceiro_ref: parceiro.slug } : {}),
           },
         },
       });
@@ -211,6 +217,13 @@ export default function MedicosTrial() {
           <p className="text-muted-foreground text-lg">
             Leva menos de um minuto e não pede cartão.
           </p>
+          {parceiro && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              {parceiro.franquia > 5
+                ? `Por indicação de ${parceiro.nome}, sua conta nasce com ${parceiro.franquia} consultas gratuitas em vez de 5.`
+                : `Conta criada por indicação de ${parceiro.nome}.`}
+            </p>
+          )}
         </div>
 
         {canceled && (
@@ -251,7 +264,7 @@ export default function MedicosTrial() {
                   <span className="font-semibold text-foreground">Garantia total</span>
                 </div>
                 <ul className="space-y-2 text-muted-foreground">
-                  <li>• Plano Free sem cartão: 5 consultas gratuitas, sem renovação · 10 mensagens do MindChat por mês</li>
+                  <li>• Plano Free sem cartão: {parceiro?.franquia ?? 5} consultas gratuitas, sem renovação · 10 mensagens do MindChat por mês</li>
                   <li>• Nada é cobrado para começar</li>
                   <li>• No Pro, cancele em dois cliques, dentro da plataforma</li>
                   <li>• Garantia de 30 dias após a primeira cobrança do Pro</li>

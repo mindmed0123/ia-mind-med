@@ -30,7 +30,9 @@ describe('Regras dos modelos médicos',()=>{
   });
 });
 
-const clienteParceiro = (values: Record<string,any>) => ({from:(table:string)=>{const chain:any={select:()=>chain,eq:()=>chain,order:()=>chain,limit:()=>chain,single:async()=>({data:values[table],error:null}),maybeSingle:async()=>({data:values[table] ?? null,error:null})};return chain;}});
+// A função SQL lê a tabela de parceiros; aqui ela responde com as mesmas linhas semeadas.
+const TABELA_PARCEIROS: Record<string, boolean> = { sbacv: false, sindmepa: true, 'dr-parceiro': false };
+const clienteParceiro = (values: Record<string,any>) => ({rpc:async()=>({data:!!TABELA_PARCEIROS[values.profiles?.parceiro_slug],error:null}),from:(table:string)=>{const chain:any={select:()=>chain,eq:()=>chain,order:()=>chain,limit:()=>chain,single:async()=>({data:values[table],error:null}),maybeSingle:async()=>({data:values[table] ?? null,error:null})};return chain;}});
 const contaParceiro = (parceiro_slug: string | null, org: any = {modelo_padrao_id:null,modelo_padrao_travado:false,owner_id:'user'}) => ({profiles:{modelo_padrao_id:null,parceiro_slug},laudos:{sections:{}},organization_members:{organization_id:'org'},organizations:org});
 describe('Restrição de modelo por parceiro',()=>{
   it('sindmepa que pede padrao explicitamente recebe soap',async()=>{
@@ -43,6 +45,14 @@ describe('Restrição de modelo por parceiro',()=>{
   it('sbacv que pede padrao recebe padrao',async()=>{
     const m = await resolveModelo(clienteParceiro(contaParceiro('sbacv')),'user','doc','padrao');
     expect(m.id).toBe('padrao'); expect(m.inferencia).toBe(true);
+  });
+  it('conta de parceiro médico que pede padrao recebe padrao',async()=>{
+    const m = await resolveModelo(clienteParceiro(contaParceiro('dr-parceiro')),'user','doc','padrao');
+    expect(m.id).toBe('padrao'); expect(m.inferencia).toBe(true); expect(m.parceiro_slug).toBe('dr-parceiro');
+  });
+  it('sem resposta da tabela de parceiros o modelo não é resolvido',async()=>{
+    const c:any = clienteParceiro(contaParceiro('sindmepa')); c.rpc = async()=>({data:null,error:{message:'x'}});
+    await expect(resolveModelo(c,'user','doc','padrao')).rejects.toThrow();
   });
   it('conta sem parceiro que pede padrao recebe padrao',async()=>{
     const m = await resolveModelo(clienteParceiro(contaParceiro(null)),'user','doc','padrao');

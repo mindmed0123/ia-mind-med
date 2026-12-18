@@ -134,6 +134,20 @@
       "when": 1797444355480,
       "tag": "0018_convenio_origem_separada_do_vinculo",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797603882542,
+      "tag": "0019_programa_parceiros_medicos",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797604163518,
+      "tag": "0020_parceiros_leitura_so_colunas_publicas",
+      "breakpoints": true
     }
   ]
 }

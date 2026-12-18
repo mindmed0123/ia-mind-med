@@ -1,10 +1,12 @@
 import { customModelo, modeloBase, type ModeloLaudo } from './modelos-laudo.ts';
-import { aplicarRestricaoParceiro, infoParceiroPorSlug } from './parceiro-restricoes.ts';
+import { aplicarRestricaoParceiro, carregarRestricaoParceiro, infoParceiroPorSlug } from './parceiro-restricoes.ts';
 
 export type ModeloResolvido = ModeloLaudo & { parceiro_slug?: string };
 
 export async function resolveModelo(client: any, userId: string, laudoId: string, requested?: unknown): Promise<ModeloResolvido> {
   const modelo = await resolvePorPrecedencia(client, userId, laudoId, requested);
+  // A tabela de parceiros diz se a conta é restrita; sem essa resposta o modelo não é resolvido.
+  await carregarRestricaoParceiro(client, userId, modelo.profileParceiroSlug);
   // Restrição do parceiro é a última palavra: vale sobre pedido explícito, perfil e organização travada.
   const parceiro = infoParceiroPorSlug(modelo.profileParceiroSlug);
   const restrito = aplicarRestricaoParceiro(modelo.modelo, parceiro?.slug);

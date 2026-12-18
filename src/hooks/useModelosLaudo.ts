@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { MODELOS_LAUDO, customModelo, type ModeloLaudo } from '../../supabase/functions/_shared/modelos-laudo';
-import { aplicarRestricaoParceiro, somenteDocumentacao as parceiroSomenteDocumentacao, MODELO_DOCUMENTACAO_PARCEIRO } from '../../supabase/functions/_shared/parceiro-restricoes';
+import { aplicarRestricaoParceiro, carregarRestricaoParceiro, somenteDocumentacao as parceiroSomenteDocumentacao, MODELO_DOCUMENTACAO_PARCEIRO } from '../../supabase/functions/_shared/parceiro-restricoes';
 
 export { MODELOS_LAUDO };
 export type { ModeloLaudo };
@@ -30,6 +30,8 @@ export function useModelosLaudo() {
       if (p.error || models.error || membership.error) throw new Error('Não foi possível carregar os modelos.');
       setConselho(p.data?.conselho || null);
       const slug = p.data?.parceiro_slug || null;
+      // A tabela de parceiros é a fonte; se a leitura falhar vale o que já está em cache (o servidor decide de novo ao gerar).
+      await carregarRestricaoParceiro(supabase, user.id, slug).catch(() => {});
       setParceiroSlug(slug);
       // Mesma regra do servidor: conta restrita nunca vê modelo com inferência.
       const restringir = (m: ModeloLaudo) => aplicarRestricaoParceiro(m, slug);

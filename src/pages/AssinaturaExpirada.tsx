@@ -11,6 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAppState } from '@/hooks/useAppState';
 import { getSubscriptionPlanId, SUBSCRIPTION_PLANS, FREE_PLAN, BUSINESS_WHATSAPP_URL, GUARANTEE_TEXT, type SubscriptionPlanId } from '@/lib/subscription-plans';
 import { getAttribution } from '@/lib/attribution';
+import { fetchFranquia } from '@/components/quota/FranquiaStatus';
 import { Brain, AlertTriangle, CreditCard, MessageCircle, LogOut, ArrowRight, Sparkles } from 'lucide-react';
 
 export default function AssinaturaExpirada() {
@@ -26,6 +27,12 @@ export default function AssinaturaExpirada() {
   );
   const [searchParams] = useSearchParams();
   const atLimit = searchParams.get('motivo') === 'limite';
+  // Total de consultas gratuitas da conta, lido do servidor (5, ou o do parceiro que indicou).
+  const [franquiaTotal, setFranquiaTotal] = useState(5);
+  useEffect(() => {
+    if (!user) return;
+    fetchFranquia().then((u) => { if (u?.franquia_total) setFranquiaTotal(u.franquia_total); }).catch(() => {});
+  }, [user]);
   const isPendingCheckout = subscription?.status === 'PENDING_CHECKOUT';
 
   useEffect(() => {
@@ -103,7 +110,7 @@ export default function AssinaturaExpirada() {
               )}
             </div>
             <CardTitle className="text-2xl text-foreground">
-              {atLimit ? "Suas 5 consultas gratuitas foram utilizadas" : "Assine o MindMed Pro"}
+              {atLimit ? `Suas ${franquiaTotal} consultas gratuitas foram utilizadas` : "Assine o MindMed Pro"}
             </CardTitle>
             <CardDescription className="text-base mt-2">
               {atLimit
@@ -116,7 +123,7 @@ export default function AssinaturaExpirada() {
               <p className="text-muted-foreground">
                 {atLimit
                   ? "Assine o Pro para continuar gerando documentos."
-                  : "Você pode continuar no Free (5 consultas gratuitas no total) ou liberar tudo com o Pro."}
+                  : `Você pode continuar no Free (${franquiaTotal} consultas gratuitas no total) ou liberar tudo com o Pro.`}
               </p>
             </div>
 

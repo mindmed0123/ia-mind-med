@@ -1,4 +1,4 @@
-import { FRANQUIA_GRATUITA } from '../_shared/franquia.ts';
+import { franquiaDaConta, mensagemFranquiaEsgotada } from '../_shared/franquia.ts';
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.38.4';
@@ -253,15 +253,16 @@ serve(async (req) => {
     log(cid, 'auth_ok', { uid: user.id.substring(0, 8), ms: t1 - t0 });
 
     // ===== ENTITLEMENT =====
-    // Paid/legacy-trial accounts: unlimited. Others: FRANQUIA_GRATUITA reports per
+    // Paid/legacy-trial accounts: unlimited. Others: profiles.franquia_total reports per
     // account, counted once by the DB when a report completes. Re-running a report
     // that already consumed its slot is always allowed.
     {
       const { data: paid } = await templatesClient.rpc('is_paid_user', { p_user_id: user.id });
       if (!paid) {
         const { data: prof } = await templatesClient
-          .from('profiles').select('consultas_gratuitas_usadas').eq('id', user.id).maybeSingle();
+          .from('profiles').select('consultas_gratuitas_usadas, franquia_total').eq('id', user.id).maybeSingle();
         const usadas = (prof as any)?.consultas_gratuitas_usadas ?? 0;
+        const franquiaTotal = franquiaDaConta((prof as any)?.franquia_total);
         let jaConsumido = false;
         try {
           const peek = await req.clone().json();
@@ -271,9 +272,9 @@ serve(async (req) => {
             jaConsumido = !!(l && (l as any).user_id === user.id && (l as any).franquia_consumida);
           }
         } catch { /* body parsed below */ }
-        if (!jaConsumido && usadas >= FRANQUIA_GRATUITA) {
-          log(cid, 'franquia_esgotada', { usadas });
-          return new Response(JSON.stringify({ error: `Suas ${FRANQUIA_GRATUITA} consultas gratuitas foram utilizadas. Escolha um plano para continuar.`, code: 'FRANQUIA_ESGOTADA' }), {
+        if (!jaConsumido && usadas >= franquiaTotal) {
+          log(cid, 'franquia_esgotada', { usadas, franquiaTotal });
+          return new Response(JSON.stringify({ error: mensagemFranquiaEsgotada(franquiaTotal), code: 'FRANQUIA_ESGOTADA' }), {
             status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           });
         }

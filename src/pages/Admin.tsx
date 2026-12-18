@@ -9,6 +9,7 @@ import { Loader2, ArrowLeft, BarChart3, Users, Mail, Activity, Calendar, Refresh
 import { AdminFeatureAccess } from "@/components/admin/AdminFeatureAccess";
 import { AdminFarmaceuticasTab } from "@/components/admin/AdminFarmaceuticasTab";
 import { AdminConvenioTab } from "@/components/admin/AdminConvenioTab";
+import { AdminParceirosTab } from "@/components/admin/AdminParceirosTab";
 import { toast } from "sonner";
 import { AdminKPICards } from "@/components/admin/AdminKPICards";
 import { AdminConversionFunnel } from "@/components/admin/AdminConversionFunnel";
@@ -237,7 +238,7 @@ export default function Admin() {
 
       <main className="container mx-auto px-4 py-8">
         <Tabs defaultValue="overview" className="w-full">
-          <TabsList className="grid w-full grid-cols-9 mb-8">
+          <TabsList className="grid w-full grid-cols-10 mb-8">
             <TabsTrigger value="overview"><BarChart3 className="w-4 h-4 mr-2" />Visão Geral</TabsTrigger>
             {canManageBilling && <TabsTrigger value="finance"><DollarSign className="w-4 h-4 mr-2" />Financeiro</TabsTrigger>}
             <TabsTrigger value="users"><Users className="w-4 h-4 mr-2" />Usuários</TabsTrigger>
@@ -247,6 +248,7 @@ export default function Admin() {
             <TabsTrigger value="modules"><Calendar className="w-4 h-4 mr-2" />Módulos</TabsTrigger>
             <TabsTrigger value="farmaceuticas"><Building2 className="w-4 h-4 mr-2" />Farmacêuticas</TabsTrigger>
             <TabsTrigger value="convenio"><ShieldCheck className="w-4 h-4 mr-2" />Convênio</TabsTrigger>
+            <TabsTrigger value="parceiros"><Users className="w-4 h-4 mr-2" />Parceiros</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6">
@@ -306,6 +308,10 @@ export default function Admin() {
 
           <TabsContent value="convenio">
             <AdminConvenioTab />
+          </TabsContent>
+
+          <TabsContent value="parceiros">
+            <AdminParceirosTab />
           </TabsContent>
         </Tabs>
       </main>

@@ -39,3 +39,7 @@
 # Roadmap
 - [x] Fase 1: franquia de 5 consultas no total (servidor + 3 ajustes de tela)
 - [ ] Pro Anual R$ 2.990 — aguardando fase que permita mexer no Stripe
+# Programa de parceiros médicos (dez/2026)
+- [x] Tabela de parceiros, franquia por conta, link /p/<slug>, painel /parceiro, aba Parceiros no admin, cortesia da conta do parceiro
+- [x] Testado: 15 documentos reais antes do bloqueio, 5 na conta comum, SINDMEPA sem Completo, SBACV com Completo
+- [ ] Assinatura real de uma conta indicada (para ver o painel contar): não feito para não criar nada no Stripe; números do painel testados com assinaturas simuladas

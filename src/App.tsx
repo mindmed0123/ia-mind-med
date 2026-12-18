@@ -1,8 +1,10 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { slugParceiroValido } from "../supabase/functions/_shared/parceiro-programa";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 
 // Link exclusivo de convênio: slug válido abre o cadastro com a condição já
 // aplicada; qualquer outro valor cai no cadastro comum, sem erro.
@@ -19,6 +21,28 @@ function RotaConvenio() {
   if (!convenio) return <Navigate to={`/cadastro${search}`} replace />;
   if (logadoAoChegar === null) return null;
   return logadoAoChegar && user ? <ConvenioLogado convenio={convenio} /> : <MedicosTrial />;
+}
+
+// Link de parceiro médico: slug ativo abre o cadastro com a indicação registrada;
+// desconhecido, inativo ou de convênio cai no cadastro comum, sem erro.
+function RotaParceiro() {
+  const { slug = '' } = useParams();
+  const { search } = useLocation();
+  const s = slug.toLowerCase();
+  const valido = slugParceiroValido(s);
+  const { data, isLoading } = useQuery({
+    queryKey: ['parceiro-link', s],
+    enabled: valido,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('parceiros').select('slug, nome, franquia_gratuita').eq('slug', s).eq('tipo', 'medico').maybeSingle();
+      if (error) throw error;
+      return data ?? null;
+    },
+  });
+  if (valido && isLoading) return <PageLoader />;
+  if (!valido || !data) return <Navigate to={`/cadastro${search}`} replace />;
+  return <MedicosTrial parceiro={{ slug: data.slug, nome: data.nome, franquia: data.franquia_gratuita }} />;
 }
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import ConvenioLogado from "./pages/ConvenioLogado";
@@ -48,6 +72,7 @@ const TrialConvite = lazy(() => import("./pages/TrialConvite"));
 const VerificarLaudo = lazy(() => import("./pages/VerificarLaudo"));
 const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
 const Termos = lazy(() => import("./pages/Termos"));
+const ParceiroPainel = lazy(() => import("./pages/ParceiroPainel"));
 const Precos = lazy(() => import("./pages/Precos"));
 const Privacidade = lazy(() => import("./pages/Privacidade"));
 const Agendamentos = lazy(() => import("./pages/Agendamentos"));
@@ -101,6 +126,7 @@ const App = () => (
                 <Route path="/" element={<Auth />} />
                 <Route path="/cadastro" element={<MedicosTrial />} />
                 <Route path="/medicos/teste-gratis" element={<RotaConvenio />} />
+                <Route path="/p/:slug" element={<RotaParceiro />} />
                 <Route path="/medicos/assinatura-expirada" element={<AssinaturaExpirada />} />
                 <Route path="/convite/trial-vip-2024" element={<TrialConvite />} />
                 <Route path="/unsubscribe" element={<Unsubscribe />} />
@@ -121,6 +147,8 @@ const App = () => (
                 <Route path="/pacientes" element={<SubscriptionGuard><Pacientes /></SubscriptionGuard>} />
                 <Route path="/historico-paciente/:patientId" element={<SubscriptionGuard><HistoricoPaciente /></SubscriptionGuard>} />
                 <Route path="/evolucao/:patientId" element={<SubscriptionGuard><EvolutionReport /></SubscriptionGuard>} />
+                {/* Só exige login: o painel é do parceiro, com ou sem assinatura. */}
+                <Route path="/parceiro" element={<ParceiroPainel />} />
                 <Route path="/admin" element={<SubscriptionGuard><Admin /></SubscriptionGuard>} />
                 <Route path="/agendamentos" element={<SubscriptionGuard><Agendamentos /></SubscriptionGuard>} />
                 <Route path="/telemedicina" element={<SubscriptionGuard><Telemedicina /></SubscriptionGuard>} />
