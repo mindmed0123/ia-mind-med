@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
+import { caminhoInternoSeguro } from "@/lib/safe-next";
 import { validatePassword } from "@/lib/validation";
 
 const emailSchema = z.string().email({ message: "Email inválido" }).max(255, { message: "Email muito longo" }).trim().toLowerCase();
@@ -20,9 +21,7 @@ const Auth = () => {
   const [loginData, setLoginData] = useState({ email: "", password: "" });
 
   const getNextPath = (): string => {
-    const raw = new URLSearchParams(window.location.search).get("next");
-    if (raw && raw.startsWith("/") && !raw.startsWith("//")) return raw;
-    return "/dashboard";
+    return caminhoInternoSeguro(new URLSearchParams(window.location.search).get("next"));
   };
 
   useEffect(() => {

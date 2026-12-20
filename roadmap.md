@@ -49,3 +49,10 @@
 - [x] Pixel do Meta e Google Analytics só nas páginas públicas (exceção: Lead no dashboard, sem visualização); trava por teste
 - [ ] Conferir no Meta (Eventos de teste) e no GA (Tempo real) depois de publicar: depende do dono
 
+# Rastreamento sem recarga e dependências (20/12/2026)
+- [x] Recarga de página removida; scripts em memória silenciados nas telas clínicas; teste intercepta a rede
+- [x] jspdf, dompurify, react-router 6.30.6, prosemirror-view/tiptap, node-forge, vitest, postcss e indiretas atualizados
+- [ ] react-router 6 → 7 (correções restantes só existem na 7): aguardando decisão do dono
+- [ ] vite 5 → 6.4.6 ou superior (falhas só do servidor de desenvolvimento): aguardando decisão do dono
+- [ ] zod 3 → 4 e @lovable.dev/mcp-js 0.20 → 3.x (versões maiores): aguardando decisão do dono
+- [ ] Remover @tiptap/react e @tiptap/starter-kit, que nenhum arquivo do app importa: aguardando decisão do dono
