@@ -6,6 +6,8 @@
  * Payload sempre neutro (sem termos clínicos) e sem value/currency.
  */
 
+import { contextoGa, prontoParaEvento } from "@/lib/tracking";
+
 declare global {
   interface Window {
     fbq?: (...args: any[]) => void;
@@ -50,8 +52,11 @@ function slug(value: string): string {
 }
 
 function fbqTrack(eventName: string, params: Record<string, string>, eventId: string): void {
-  if (typeof window === "undefined" || typeof window.fbq !== "function") return;
+  if (typeof window === "undefined") return;
   try {
+    // Cria a fila do pixel se ela ainda não existe: o evento nunca se perde por
+    // ter disparado antes do script. Em rota sem rastreamento, não dispara.
+    if (!prontoParaEvento() || typeof window.fbq !== "function") return;
     window.fbq("track", eventName, params, { eventID: eventId });
   } catch {
     /* tracking nunca pode quebrar a aplicação */
@@ -60,9 +65,11 @@ function fbqTrack(eventName: string, params: Record<string, string>, eventId: st
 
 /** Dispara um evento no GA4, quando disponível. */
 export function trackGA4(eventName: string, params: Record<string, string> = {}): void {
-  if (typeof window === "undefined" || typeof window.gtag !== "function") return;
+  if (typeof window === "undefined") return;
   try {
-    window.gtag("event", eventName, params);
+    if (!prontoParaEvento() || typeof window.gtag !== "function") return;
+    // O endereço vai junto, já mascarado: o GA nunca lê a URL crua da página.
+    window.gtag("event", eventName, { ...params, ...contextoGa() });
   } catch {
     /* noop */
   }

@@ -1,3 +1,4 @@
+import { RouteTracking } from "@/components/RouteTracking";
 import { RouteTitle } from "@/components/RouteTitle";
 import { TermoGateHost } from "@/components/consent/TermoGateHost";
 import { Toaster } from "@/components/ui/toaster";
@@ -123,6 +124,7 @@ const App = () => (
           <DocumentGuards />
           <TermoGateHost />
           <RouteTitle />
+          <RouteTracking />
           <ErrorBoundary>
             <Suspense fallback={<PageLoader />}>
               <Routes>

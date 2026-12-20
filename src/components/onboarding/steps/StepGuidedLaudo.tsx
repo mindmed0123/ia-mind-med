@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { ArrowLeft, ArrowRight, FileText, Loader2, Sparkles } from "lucide-react
 import { useToast } from "@/hooks/use-toast";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { trackLead } from "@/lib/metaPixel";
+import { garantirRastreamento } from "@/lib/tracking";
 
 interface StepGuidedLaudoProps {
   onLaudoCreated: (laudoId: string) => void;
@@ -30,6 +31,12 @@ export const StepGuidedLaudo = ({
   const { trackEvent } = useAnalytics();
   const [text, setText] = useState(EXAMPLE_TEXT);
   const [generating, setGenerating] = useState(false);
+
+  // Deixa o pixel pronto enquanto o médico gera o laudo de demonstração, para o
+  // Lead sair com o script já carregado. Não registra visualização de página.
+  useEffect(() => {
+    garantirRastreamento();
+  }, []);
 
   const handleUseExample = () => setText(EXAMPLE_TEXT);
 

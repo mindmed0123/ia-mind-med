@@ -46,5 +46,6 @@
 # Auditoria do commit 1a02817 (dez/2026)
 - [x] Termo: versão anterior não bloqueia; aviso no dashboard; assinatura pedida ao finalizar/assinar documento
 - [x] Frases sem lastro trocadas e título por página
-- [ ] Pixel do Meta e Google Analytics fora das telas com dado de paciente: parado, aguarda decisão do dono sobre o evento Lead, que dispara no dashboard (tela logada)
+- [x] Pixel do Meta e Google Analytics só nas páginas públicas (exceção: Lead no dashboard, sem visualização); trava por teste
+- [ ] Conferir no Meta (Eventos de teste) e no GA (Tempo real) depois de publicar: depende do dono
 
