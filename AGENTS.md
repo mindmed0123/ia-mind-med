@@ -32,3 +32,8 @@
 - Meta Pixel and GA are loaded only by src/lib/tracking (never index.html), deny-by-default per route: the public list gets page views + events, /dashboard events only, every other route nothing; on other routes scripts already in memory stay loaded but silenced (ga-disable key, autoConfig off, disablePushState), never a page reload; conversion events keep their names/params in src/lib/metaPixel and call prontoParaEvento first so they queue before the script exists; src/__tests__/tracking.test.ts is the lock.
 - Post-login return paths (?next=) go through src/lib/safe-next (same-origin only; rejects backslash and control characters), because react-router 6 has no fix for the backslash open redirect.
 - Dependencies change through bun (bun.lock is what is installed and published); package-lock.json is only re-synced with `npm install --package-lock-only --legacy-peer-deps` so `npm audit` stays readable.
+- The anon role holds no table privileges in public (default privileges included) except SELECT on the four public columns of parceiros; a new anonymous read needs an explicit column GRANT in its migration, otherwise go through a SECURITY DEFINER RPC or an edge function.
+- encrypt_cpf is an HMAC whose pepper lives only in the function body (generated inside a migration DO block, never written to the repo); authenticated keeps EXECUTE because generated columns are computed as the writing role.
+- index.html script-src carries no 'unsafe-inline' or 'unsafe-eval' (src/__tests__/csp.test.ts is the lock); scripts are loaded by src, never inline.
+- .env stays committed: Lovable Cloud reads the public VITE_ values from the repo for preview and publish; private keys go to Secrets, never there.
+

@@ -55,4 +55,13 @@
 - [ ] react-router 6 → 7 (correções restantes só existem na 7): aguardando decisão do dono
 - [ ] vite 5 → 6.4.6 ou superior (falhas só do servidor de desenvolvimento): aguardando decisão do dono
 - [ ] zod 3 → 4 e @lovable.dev/mcp-js 0.20 → 3.x (versões maiores): aguardando decisão do dono
-- [ ] Remover @tiptap/react e @tiptap/starter-kit, que nenhum arquivo do app importa: aguardando decisão do dono
+- [ ] Remover @tiptap/react e @tiptap/starter-kit (decidido pelo dono): fazer na próxima mudança do package.json
+
+# Endurecimento do banco e da página (20/12/2026)
+- [x] CPF: encrypt_cpf virou HMAC-SHA256 com pepper só no corpo da função; colunas de busca recalculadas; anon sem EXECUTE
+- [ ] Tirar EXECUTE de encrypt_cpf também de contas logadas: quebra o cadastro de paciente enquanto a coluna for gerada; aguardando decisão do dono (trocar coluna gerada por trigger)
+- [x] Papel anon sem permissão em nenhuma tabela, exceto 4 colunas de parceiros; tabela nova não nasce aberta a anon
+- [x] CSP sem 'unsafe-eval' e sem 'unsafe-inline' em script-src, com trava de teste
+- [ ] frame-ancestors / X-Frame-Options: a hospedagem do Lovable não permite cabeçalho HTTP próprio; só com hospedagem própria ou proxy na frente do domínio
+- [ ] .env fora do git: não feito, o Lovable Cloud precisa do arquivo versionado para montar a pré-visualização e a publicação
+- [ ] connect-src da CSP bloqueia region1.google-analytics.com (endereço regional do GA): aguardando decisão do dono
