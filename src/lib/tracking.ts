@@ -85,7 +85,10 @@ function referenciaMascarada(): string {
 
 let carregado = false;
 let ultimaVisualizacao = '';
+let jaVisualizou = false;
 let ultimoEventoEm = 0;
+/** O gtag.js já chegou: a partir daí ele escuta a troca de página por conta própria. */
+let gaPronto = false;
 let historicoOriginal: { pushState: History['pushState']; replaceState: History['replaceState'] } | null = null;
 let aoVoltar: (() => void) | null = null;
 
@@ -93,8 +96,16 @@ const gaDesligado = (v: boolean) => {
   (window as unknown as Record<string, boolean>)[GA_OFF] = v;
 };
 
-function carregarScript(src: string) {
+/** No dashboard, o GA volta a ficar desligado depois que o evento teve tempo de sair. */
+function calarGaDepoisDoEvento() {
+  window.setTimeout(() => {
+    if (politicaDaRota(window.location.pathname) !== 'completo' && Date.now() - ultimoEventoEm >= 4000) gaDesligado(true);
+  }, 4000);
+}
+
+function carregarScript(src: string, aoCarregar?: () => void) {
   const s = document.createElement('script');
+  if (aoCarregar) s.addEventListener('load', aoCarregar);
   s.async = true;
   s.src = src;
   s.dataset.mmTracking = '1';
@@ -111,8 +122,11 @@ function protegerHistorico() {
   const desligarSePreciso = (pathname: string) => {
     const p = politicaDaRota(pathname);
     if (p === 'nenhum') gaDesligado(true);
-    // Dashboard: desliga, a não ser que um evento tenha acabado de sair (cadastro → dashboard).
-    else if (p === 'so_eventos' && Date.now() - ultimoEventoEm > 2000) gaDesligado(true);
+    // Dashboard: com o gtag.js já carregado, desliga na hora. Um evento já entregue a ele
+    // sai mesmo assim, e a visualização que ele geraria sozinho para o dashboard não sai.
+    // Só fica ligado se o script ainda não chegou e um evento acabou de entrar na fila
+    // (cadastro → dashboard em rede lenta): desligado, esse evento seria descartado.
+    else if (p === 'so_eventos' && (gaPronto || Date.now() - ultimoEventoEm > 2000)) gaDesligado(true);
   };
   (['pushState', 'replaceState'] as const).forEach((m) => {
     const original = historicoOriginal![m];
@@ -176,7 +190,10 @@ function instalar(politica: PoliticaRastreamento) {
   window.gtag('js', new Date());
   window.gtag('set', contexto);
   window.gtag('config', GA_ID, { send_page_view: false, ...contexto });
-  carregarScript(GA_SRC);
+  carregarScript(GA_SRC, () => {
+    gaPronto = true;
+    if (politicaDaRota(window.location.pathname) === 'so_eventos') calarGaDepoisDoEvento();
+  });
 }
 
 /** Endereço (já mascarado) que acompanha cada evento do GA. */
@@ -195,9 +212,10 @@ function visualizar() {
   if (href === ultimaVisualizacao) return;
   // A primeira visualização vai como no snippet oficial. Nas trocas de página o
   // pixel ignora um segundo track('PageView'); trackSingle é o que ele envia.
-  if (!ultimaVisualizacao) window.fbq!('track', 'PageView');
+  if (!jaVisualizou) window.fbq!('track', 'PageView');
   else window.fbq!('trackSingle', PIXEL_ID, 'PageView');
   ultimaVisualizacao = href;
+  jaVisualizou = true;
   window.gtag!('event', 'page_view', {
     page_location: localMascarado(pathname, search),
     page_referrer: referenciaMascarada(),
@@ -229,32 +247,34 @@ export function prontoParaEvento(): boolean {
   // Um evento nunca é barrado pela chave do GA numa rota que permite eventos.
   gaDesligado(false);
   if (politica === 'so_eventos') {
-    // Depois que o evento saiu, o GA volta a ficar desligado no dashboard.
-    window.setTimeout(() => {
-      if (politicaDaRota(window.location.pathname) !== 'completo' && Date.now() - ultimoEventoEm >= 4000) gaDesligado(true);
-    }, 4000);
+    calarGaDepoisDoEvento();
   }
   return true;
 }
 
 /**
- * Chamado a cada troca de rota. Se os scripts estão na memória e a rota não
- * permite rastreamento, a página é recarregada para que eles deixem de existir.
+ * Chamado a cada troca de rota. Em rota sem rastreamento os scripts que já
+ * estiverem na memória ficam silenciados, sem recarregar a página: o GA é
+ * desligado pela chave oficial, o pixel não tem eventos automáticos
+ * (autoConfig) nem visualização por troca de página (disablePushState), e
+ * nenhum evento do app passa por prontoParaEvento(). Ao voltar para uma rota
+ * pública, eles voltam a funcionar.
  */
-export function aoMudarDeRota(pathname: string, recarregar: () => void = () => window.location.reload()) {
+export function aoMudarDeRota(pathname: string) {
   const politica = politicaDaRota(pathname);
+  // Saiu de página pública: ao voltar para ela, a visualização conta de novo.
+  if (politica !== 'completo') ultimaVisualizacao = '';
   if (politica === 'nenhum') {
-    if (!carregado) return;
-    gaDesligado(true);
-    // Dá tempo de um evento recém-disparado sair antes de recarregar.
-    const espera = Math.max(0, 1500 - (Date.now() - ultimoEventoEm));
-    window.setTimeout(() => {
-      if (politicaDaRota(window.location.pathname) === 'nenhum') recarregar();
-    }, espera);
+    if (carregado) gaDesligado(true);
     return;
   }
   if (politica === 'so_eventos') {
-    if (carregado) atualizarContextoGa();
+    if (carregado) {
+      atualizarContextoGa();
+      // Se o GA ficou ligado por causa de um evento ainda na fila (cadastro → dashboard),
+      // ele é desligado assim que esse evento teve tempo de sair.
+      calarGaDepoisDoEvento();
+    }
     return;
   }
   const jaCarregado = carregado;
@@ -279,7 +299,9 @@ export function __resetRastreamento() {
   aoVoltar = null;
   carregado = false;
   ultimaVisualizacao = '';
+  jaVisualizou = false;
   ultimoEventoEm = 0;
+  gaPronto = false;
   document.querySelectorAll('script[data-mm-tracking]').forEach((s) => s.remove());
   delete window.fbq;
   delete window._fbq;

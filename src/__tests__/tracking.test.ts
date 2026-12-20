@@ -70,22 +70,21 @@ describe('trava: nenhuma rota logada carrega pixel ou GA', () => {
     expect(rastreamentoCarregado()).toBe(false);
   });
 
-  it.each(ROTAS_LOGADAS)('vindo de uma página pública para %s: GA desligado, nada enviado e a página recarrega sem os scripts', (rota) => {
+  it.each(ROTAS_LOGADAS)('vindo de uma página pública para %s: GA desligado e nada entregue ao pixel nem ao GA', (rota) => {
     vi.useFakeTimers();
     aoMudarDeRota('/');
     const antesFb = fb().length;
     const antesGa = ga().length;
-    const recarregar = vi.fn();
 
     ir(rota);
     expect((window as any)[GA_OFF]).toBe(true); // desligado na própria navegação, antes de qualquer efeito
-    aoMudarDeRota(window.location.pathname, recarregar);
+    aoMudarDeRota(window.location.pathname);
     disparaTudo();
-    vi.advanceTimersByTime(1600);
+    vi.advanceTimersByTime(10_000);
 
     expect(fb().length).toBe(antesFb);
     expect(ga().length).toBe(antesGa);
-    expect(recarregar).toHaveBeenCalledTimes(1);
+    expect((window as any)[GA_OFF]).toBe(true);
   });
 
   it('a lista de rotas com rastreamento é exatamente a aprovada', () => {
@@ -140,7 +139,7 @@ describe('nenhuma URL com id de paciente vai para o GA', () => {
       aoMudarDeRota('/');
       const antes = ga().length;
       ir(rota);
-      aoMudarDeRota(window.location.pathname, () => undefined);
+      aoMudarDeRota(window.location.pathname);
       disparaTudo();
       expect(ga().length).toBe(antes);
       semId();
@@ -257,6 +256,19 @@ describe('eventos de conversão: mesma página, mesmo nome, mesmos parâmetros, 
     expect((window as any)[GA_OFF]).toBe(false);
   });
 
+  it('cadastro → dashboard: depois que o sign_up saiu, o GA volta a ficar desligado no dashboard', () => {
+    vi.useFakeTimers();
+    ir('/cadastro');
+    aoMudarDeRota('/cadastro');
+    trackCompleteRegistration('user-1');
+    ir('/dashboard');
+    aoMudarDeRota('/dashboard');
+    expect((window as any)[GA_OFF]).toBe(false);
+    vi.advanceTimersByTime(4100);
+    expect((window as any)[GA_OFF]).toBe(true);
+    expect(eventosGa()).toEqual(['page_view', 'sign_up']);
+  });
+
   it('navegar entre páginas públicas registra uma visualização por página', () => {
     aoMudarDeRota('/');
     ir('/precos');
@@ -266,5 +278,222 @@ describe('eventos de conversão: mesma página, mesmo nome, mesmos parâmetros, 
     expect(eventosGa()).toEqual(['page_view', 'page_view']);
     // a segunda vai por trackSingle: o pixel descarta um track('PageView') repetido
     expect(fb().filter((c) => c[0] === 'trackSingle').map((c) => c[2])).toEqual(['PageView']);
+  });
+});
+
+/**
+ * Scripts em memória, tela clínica em silêncio. Não há mais recarga de página:
+ * o pixel e o GA carregados numa página pública continuam carregados quando o
+ * médico entra numa tela com dado de paciente, então a prova é a REDE, não a
+ * presença do script. Aqui toda saída do navegador é interceptada e os dois
+ * scripts são postos no estado "já carregados", com o comportamento que eles
+ * têm de verdade: o pixel envia cada chamada por imagem e escuta a troca de
+ * página; o gtag.js lê a fila, envia por beacon e também escuta a troca de página.
+ */
+describe('sem recarga: com os scripts carregados, tela clínica não gera requisição nem evento', () => {
+  const TERCEIROS = /facebook\.com|connect\.facebook\.net|google-analytics\.com|googletagmanager\.com/;
+  const ROTAS_CLINICAS = [`/historico-paciente/${ID}`, `/evolucao/${ID}`, `/consulta/${ID}`, '/novo-laudo', '/pacientes'];
+  let rede: string[] = [];
+  let chamadas: unknown[][] = [];
+  let desfazer: Array<() => void> = [];
+  const paraTerceiros = () => rede.filter((u) => TERCEIROS.test(u));
+  const eventosChamados = () => chamadas.filter((c) => (c[0] === 'fbq' && (c[1] === 'track' || c[1] === 'trackSingle' || c[1] === 'trackCustom')) || (c[0] === 'gtag' && c[1] === 'event'));
+
+  /** Intercepta todo caminho pelo qual uma página consegue falar com a rede. */
+  function interceptarRede() {
+    rede = [];
+    vi.stubGlobal('fetch', vi.fn((u: unknown) => { rede.push(String((u as any)?.url ?? u)); return Promise.resolve(new Response('')); }));
+    Object.defineProperty(navigator, 'sendBeacon', { configurable: true, value: (u: string) => { rede.push(String(u)); return true; } });
+    const abrir = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, _m: string, u: string | URL) { rede.push(String(u)); } as any;
+    const protos = [HTMLImageElement.prototype, HTMLScriptElement.prototype, HTMLIFrameElement.prototype] as any[];
+    const originais = protos.map((p) => Object.getOwnPropertyDescriptor(p, 'src')!);
+    protos.forEach((p, i) => Object.defineProperty(p, 'src', {
+      configurable: true,
+      get() { return originais[i].get!.call(this); },
+      set(v: string) { rede.push(String(v)); originais[i].set!.call(this, v); },
+    }));
+    desfazer.push(() => {
+      vi.unstubAllGlobals();
+      delete (navigator as any).sendBeacon;
+      XMLHttpRequest.prototype.open = abrir;
+      protos.forEach((p, i) => Object.defineProperty(p, 'src', originais[i]));
+    });
+  }
+
+  /** Põe pixel e GA no estado em que ficam depois que os dois scripts chegam. */
+  function scriptsCarregados() {
+    document.querySelectorAll('script[data-mm-tracking]').forEach((el) => el.dispatchEvent(new Event('load')));
+    const f = window.fbq as any;
+    const enviarFb = (ev: string) => { new Image().src = `https://www.facebook.com/tr/?ev=${ev}&dl=${encodeURIComponent(window.location.href)}`; };
+    f.callMethod = (...a: unknown[]) => {
+      chamadas.push(['fbq', ...a]);
+      if (a[0] === 'track' || a[0] === 'trackCustom') enviarFb(String(a[1]));
+      if (a[0] === 'trackSingle') enviarFb(String(a[2]));
+    };
+    f.queue.splice(0).forEach((a: unknown[]) => f.callMethod(...a));
+
+    const enviarGa = (en: string) => {
+      if ((window as any)[GA_OFF]) return; // o gtag.js não envia com a chave ligada
+      navigator.sendBeacon(`https://www.google-analytics.com/g/collect?en=${en}&dl=${encodeURIComponent(window.location.href)}`);
+    };
+    const fila = window.dataLayer!;
+    const empurrar = fila.push.bind(fila);
+    fila.push = (...itens: unknown[]) => {
+      itens.forEach((i) => {
+        const a = Array.from(i as ArrayLike<unknown>);
+        chamadas.push(['gtag', ...a]);
+        if (a[0] === 'event') enviarGa(String(a[1]));
+      });
+      return empurrar(...itens);
+    };
+
+    // Os dois scripts escutam a troca de página, por cima do history do app.
+    (['pushState', 'replaceState'] as const).forEach((m) => {
+      const anterior = window.history[m];
+      window.history[m] = function (this: History, ...a: any[]) {
+        const r = (anterior as any).apply(this, a);
+        if (!f.disablePushState) enviarFb('PageView');
+        enviarGa('page_view');
+        return r;
+      } as any;
+    });
+  }
+
+  /** O que um médico faz na tela: clica, digita, rola, troca de aba. */
+  function usarATela() {
+    const botao = document.createElement('button');
+    const campo = document.createElement('input');
+    document.body.append(botao, campo);
+    botao.click();
+    campo.value = 'Paciente Fulano';
+    campo.dispatchEvent(new Event('input', { bubbles: true }));
+    window.dispatchEvent(new Event('scroll'));
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('pagehide'));
+    botao.remove();
+    campo.remove();
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    chamadas = [];
+    desfazer = [];
+    interceptarRede();
+  });
+  afterEach(() => {
+    desfazer.forEach((d) => d());
+  });
+
+  it('o interceptador enxerga: em página pública o evento sai para o Meta e para o Google', () => {
+    ir('/precos');
+    aoMudarDeRota('/precos');
+    expect(paraTerceiros().sort()).toEqual(['https://connect.facebook.net/en_US/fbevents.js', 'https://www.googletagmanager.com/gtag/js?id=G-BPPM1PFH3Y']);
+    scriptsCarregados();
+    trackViewContent('precos');
+    expect(paraTerceiros().filter((u) => /ev=ViewContent/.test(u))).toHaveLength(1);
+    expect(paraTerceiros().filter((u) => /en=view_content/.test(u))).toHaveLength(1);
+    expect(eventosChamados().length).toBeGreaterThan(0);
+  });
+
+  it.each(ROTAS_CLINICAS)('página pública → %s: nenhuma requisição e nenhuma chamada de evento', (rota) => {
+    ir('/');
+    aoMudarDeRota('/');
+    scriptsCarregados();
+    expect(rastreamentoCarregado()).toBe(true);
+    expect(scripts()).toHaveLength(2); // os scripts ficam, de propósito
+    rede = [];
+    chamadas = [];
+
+    ir(rota);
+    aoMudarDeRota(window.location.pathname);
+    garantirRastreamento();
+    disparaTudo();
+    usarATela();
+    vi.advanceTimersByTime(60_000);
+
+    expect(paraTerceiros()).toEqual([]);
+    expect(eventosChamados()).toEqual([]);
+    expect(chamadas).toEqual([]); // nem config, nem set: nada é entregue aos scripts
+    expect(scripts()).toHaveLength(2);
+    expect((window as any)[GA_OFF]).toBe(true);
+  });
+
+  it.each(['/', '/precos', '/cadastro'])('%s → /dashboard logo depois de um evento: o evento sai e nenhuma visualização do dashboard é enviada', (origem) => {
+    ir(origem);
+    aoMudarDeRota(origem);
+    scriptsCarregados();
+    rede = [];
+    trackViewContent('precos');
+    trackCompleteRegistration('user-1');
+    const antes = paraTerceiros().length;
+    expect(antes).toBe(4); // dois ao Meta, dois ao Google: já saíram
+
+    ir('/dashboard'); // no mesmo instante, sem esperar
+    aoMudarDeRota('/dashboard');
+    usarATela();
+    vi.advanceTimersByTime(60_000);
+
+    expect(paraTerceiros().slice(antes)).toEqual([]);
+    expect(JSON.stringify(rede)).not.toContain('dashboard');
+    expect((window as any)[GA_OFF]).toBe(true);
+  });
+
+  it('dashboard → tela clínica (o primeiro clique depois do login): silêncio e sem recarga', () => {
+    ir('/');
+    aoMudarDeRota('/');
+    scriptsCarregados();
+    ir('/dashboard');
+    aoMudarDeRota('/dashboard');
+    rede = [];
+    chamadas = [];
+
+    ir('/novo-laudo');
+    aoMudarDeRota('/novo-laudo');
+    ir(`/consulta/${ID}`);
+    aoMudarDeRota(window.location.pathname);
+    usarATela();
+    vi.advanceTimersByTime(60_000);
+
+    expect(paraTerceiros()).toEqual([]);
+    expect(chamadas).toEqual([]);
+    expect(aoMudarDeRota.length).toBe(1); // o parâmetro de recarga não existe mais
+    expect(readFileSync(join(process.cwd(), 'src/lib/tracking.ts'), 'utf8')).not.toMatch(/location\.reload|recarregar\(/);
+  });
+
+  it('Lead no dashboard e depois tela clínica: o temporizador do GA não religa nada', () => {
+    ir('/dashboard');
+    trackLead('user-1');
+    scriptsCarregados();
+    rede = [];
+    chamadas = [];
+    ir(`/historico-paciente/${ID}`);
+    aoMudarDeRota(window.location.pathname);
+    usarATela();
+    vi.advanceTimersByTime(60_000);
+    expect(paraTerceiros()).toEqual([]);
+    expect(chamadas).toEqual([]);
+    expect((window as any)[GA_OFF]).toBe(true);
+  });
+
+  it('voltar para a mesma página pública na mesma sessão: os scripts voltam a funcionar, sem id de paciente', () => {
+    ir('/precos');
+    aoMudarDeRota('/precos');
+    scriptsCarregados();
+    ir(`/historico-paciente/${ID}`);
+    aoMudarDeRota(window.location.pathname);
+    vi.advanceTimersByTime(6000);
+    rede = [];
+    chamadas = [];
+
+    ir('/precos');
+    aoMudarDeRota('/precos');
+    trackViewContent('precos');
+
+    expect((window as any)[GA_OFF]).toBe(false);
+    expect(paraTerceiros().filter((u) => /facebook\.com\/tr/.test(u)).map((u) => /ev=(\w+)/.exec(u)![1])).toEqual(['PageView', 'ViewContent']);
+    expect(paraTerceiros().filter((u) => /google-analytics/.test(u)).map((u) => /en=(\w+)/.exec(u)![1])).toEqual(['page_view', 'view_content']);
+    expect(scripts()).toHaveLength(2); // os mesmos dois, nada recarregado
+    expect(JSON.stringify(rede) + JSON.stringify(chamadas)).not.toContain(ID);
   });
 });
