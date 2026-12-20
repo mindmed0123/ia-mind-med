@@ -162,6 +162,20 @@
       "when": 1797605067570,
       "tag": "0022_parceiro_cortesia_encerrada_volta_ao_free",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797794046937,
+      "tag": "0023_cpf_hmac_com_pepper",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797794082463,
+      "tag": "0024_anon_sem_permissao_em_tabelas",
+      "breakpoints": true
     }
   ]
 }
