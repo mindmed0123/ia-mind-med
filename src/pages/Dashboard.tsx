@@ -13,6 +13,7 @@ import { useAdmin } from "@/hooks/useAdmin";
 import { AudioUploader } from "@/components/audio/AudioUploader";
 import { AudioRecorder } from "@/components/audio/AudioRecorder";
 import { LgpdConsent } from "@/components/consent/LgpdConsent";
+import { TermoAtualizadoAviso } from "@/components/consent/TermoAtualizadoAviso";
 import { QuotaDisplay } from "@/components/quota/QuotaDisplay";
 import { FranquiaStatus } from "@/components/quota/FranquiaStatus";
 import { ProductivityMetrics } from "@/components/dashboard/ProductivityMetrics";
@@ -41,7 +42,7 @@ const Dashboard = () => {
   // Só a conta vinculada a um parceiro recebe dados aqui; para as demais o servidor devolve vazio.
   const { data: painelParceiro } = useQuery({ queryKey: ['parceiro-painel', user?.id], enabled: !!user, queryFn: buscarPainelParceiro });
   const ehParceiro = !!painelParceiro;
-  const { needsWelcome, loading: onboardingChecking, completeOnboarding, needsLgpdConsent, lgpdConsentLoading, markLgpdConsentGiven, snoozeOnboarding, laudoCount, refreshLaudoCount } = useOnboarding();
+  const { needsWelcome, loading: onboardingChecking, completeOnboarding, needsLgpdConsent, termoDesatualizado, lgpdConsentLoading, markLgpdConsentGiven, snoozeOnboarding, laudoCount, refreshLaudoCount } = useOnboarding();
   const { hasAccess: hasAgendaAccess } = useFeatureAccess("appointments");
   const { organization } = useOrganization();
   const { subscription, refresh: refreshSubscription } = useAppState();
@@ -233,6 +234,7 @@ const Dashboard = () => {
   return (
     <div className="min-h-screen bg-gradient-subtle">
       <TrialReminderBanner />
+      {termoDesatualizado && <TermoAtualizadoAviso userId={user.id} />}
       {/* Header */}
       <header className="bg-background/80 backdrop-blur-lg border-b border-border sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4">

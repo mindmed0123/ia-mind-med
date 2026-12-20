@@ -1,3 +1,4 @@
+import { exigirTermoAtual } from '@/lib/termo-gate';
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -12,6 +13,8 @@ export function ModeloDocumentEditor({ laudoId, initialData, onStatusChange }: {
   const [busy,setBusy] = useState(false);
   const { toast } = useToast();
   const save = async (finalize = false) => {
+    // Termo de versão anterior: pede a assinatura da atual antes de concluir.
+    if (finalize && !(await exigirTermoAtual())) return false;
     setBusy(true);
     try {
       const { data: current,error: loadError } = await supabase.from('laudos').select('sections').eq('id',laudoId).single();

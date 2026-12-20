@@ -4,6 +4,7 @@
  * 2. baixa;
  * 3. registra o download (e a assinatura) em nome dele.
  */
+import { exigirTermoAtual } from '@/lib/termo-gate';
 import { supabase } from '@/integrations/supabase/client';
 import { downloadPdf } from '@/lib/pdf-generator';
 import { logActivity, type ActivityEntity } from '@/lib/activity-log';
@@ -32,6 +33,8 @@ export async function signForDelivery(blob: Blob, ctx: DeliverContext): Promise<
 
   const a1 = await requestSigner(userId, ctx.documentLabel);
   if (!a1) return { blob, signed: false };
+  // Assinar com o certificado exige o termo na versão atual; sem ele o PDF sai sem assinatura.
+  if (!(await exigirTermoAtual())) return { blob, signed: false };
   try {
     const { signPdf } = await import('@/lib/signature/pades');
     const bytes = await signPdf(await blob.arrayBuffer(), a1, {

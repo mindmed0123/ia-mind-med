@@ -1,3 +1,4 @@
+import { exigirTermoAtual } from '@/lib/termo-gate';
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -115,6 +116,8 @@ const NovoLaudo = () => {
   const [isSendingToMindPEP, setIsSendingToMindPEP] = useState(false);
   const handleEmbeddedFinalize = useCallback(async () => {
     if (!laudo || !isEmbedded) return;
+    // Termo de versão anterior: pede a assinatura da atual antes de finalizar.
+    if (!(await exigirTermoAtual())) return;
     setIsSendingToMindPEP(true);
     try {
       const payload = {

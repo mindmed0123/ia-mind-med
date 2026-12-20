@@ -1,3 +1,4 @@
+import { exigirTermoAtual } from '@/lib/termo-gate';
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -261,6 +262,9 @@ export const LaudoEditor = ({ laudoId, initialData, onStatusChange, isActive = t
       });
       return;
     }
+
+    // Termo de versão anterior: pede a assinatura da atual antes de concluir.
+    if (!(await exigirTermoAtual())) return;
 
     try {
       const { data: current } = await supabase.from('laudos').select('sections').eq('id', laudoId).single();

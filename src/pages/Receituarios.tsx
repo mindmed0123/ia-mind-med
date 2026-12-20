@@ -1,3 +1,4 @@
+import { exigirTermoAtual } from '@/lib/termo-gate';
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -223,6 +224,9 @@ export default function Receituarios() {
           throw new Error(`Dosagem "${item.dosagem}" inválida`);
         }
       }
+
+      // Termo de versão anterior: pede a assinatura da atual antes de finalizar a receita.
+      if (!(await exigirTermoAtual())) return;
 
       // Sanitizar dados
       const prescriptionData: any = {

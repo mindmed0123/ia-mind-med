@@ -43,3 +43,8 @@
 - [x] Tabela de parceiros, franquia por conta, link /p/<slug>, painel /parceiro, aba Parceiros no admin, cortesia da conta do parceiro
 - [x] Testado: 15 documentos reais antes do bloqueio, 5 na conta comum, SINDMEPA sem Completo, SBACV com Completo
 - [ ] Assinatura real de uma conta indicada (para ver o painel contar): não feito para não criar nada no Stripe; números do painel testados com assinaturas simuladas
+# Auditoria do commit 1a02817 (dez/2026)
+- [x] Termo: versão anterior não bloqueia; aviso no dashboard; assinatura pedida ao finalizar/assinar documento
+- [x] Frases sem lastro trocadas e título por página
+- [ ] Pixel do Meta e Google Analytics fora das telas com dado de paciente: parado, aguarda decisão do dono sobre o evento Lead, que dispara no dashboard (tela logada)
+

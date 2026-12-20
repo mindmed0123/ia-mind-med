@@ -16,7 +16,7 @@
 - Every clinical PDF download/print goes through src/lib/pdf-delivery (A1 signing, download, audit); never call downloadPdf directly from screens.
 - A1 certificate signing runs only in the browser (node-forge + pdf-lib); the .pfx may be kept in IndexedDB, the password and decrypted key never leave memory or reach the server.
 - Copies, downloads, prints, signatures and saves are logged via the log_document_activity RPC into immutable audit_logs, with content SHA-256 and request IP.
-- Terms acceptance goes through the accept_terms RPC; bumping TERMO_VERSAO in src/lib/termo-adesao forces every user to re-sign.
+- Terms acceptance goes through the accept_terms RPC; after bumping TERMO_VERSAO in src/lib/termo-adesao, accounts that never signed are blocked at entry, while accounts on an older version keep working and sign at document finalization/A1 signing through src/lib/termo-gate (exigirTermoAtual).
 - The medication catalog is cross-checked against ANVISA open data; only entries with an active registration stay ativo, and CID only ranks results, never filters them.
 - Clinical PDFs (medical report, CRP session record, prescription) are drawn as vector pages on src/lib/pdf-kit from structured documents built in _shared/laudo-document and _shared/receita-document (shared so server and tests use the same mapping); the HTML path is only a fallback.
 
@@ -28,3 +28,4 @@
 - The free allowance of each account is profiles.franquia_total (server-written at signup, default from _shared/franquia); DB triggers, quota RPCs and generate-laudo compare against it, never a literal.
 - /p/<slug> binds an account at signup only to an active partner of type medico (handle_new_user reads the parceiro_ref metadata); convênio links keep recording only convenio_origem.
 - Partner metrics are computed in SQL (parceiro_metricas): the partner reads only its own via parceiro_painel(), admins via the admin-parceiros function; the partner account's courtesy Pro uses plan_origem courtesy_admin so Stripe sync never touches it.
+- Tab titles come only from the route table in src/lib/page-title (RouteTitle in App); its route patterns, never raw pathnames, are what may leave the app for routes that carry ids.

@@ -1,4 +1,5 @@
-import { TERMO_VERSAO } from "@/lib/termo-adesao";
+import { situacaoTermo } from "@/lib/termo-adesao";
+import { aoAssinarTermo } from "@/lib/termo-gate";
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,6 +33,8 @@ export const useOnboarding = () => {
   const [loading, setLoading] = useState(true);
   const [needsWelcome, setNeedsWelcome] = useState(false);
   const [needsLgpdConsent, setNeedsLgpdConsent] = useState(false);
+  // Assinou uma versão anterior do termo: entra normalmente, nunca cai no fluxo bloqueante.
+  const [termoDesatualizado, setTermoDesatualizado] = useState(false);
   const [lgpdConsentLoading, setLgpdConsentLoading] = useState(true);
   const [isFirstLaudo, setIsFirstLaudo] = useState(false);
   const [laudoCount, setLaudoCount] = useState<number | null>(null);
@@ -70,14 +73,19 @@ export const useOnboarding = () => {
           return;
         }
 
-        // Termo novo = todos assinam de novo uma vez.
-        if (!profile?.lgpd_consent_given || profile?.lgpd_consent_version !== TERMO_VERSAO) {
+        const termo = situacaoTermo(profile);
+
+        // Nunca assinou: bloqueia antes de tudo.
+        if (termo === "nunca_assinou") {
           setNeedsLgpdConsent(true);
+          setTermoDesatualizado(false);
           setLgpdConsentLoading(false);
           setLoading(false);
           return;
         }
 
+        // Versão anterior assinada: não bloqueia; a atual é pedida ao finalizar um documento.
+        setTermoDesatualizado(termo === "desatualizado");
         setNeedsLgpdConsent(false);
         setLgpdConsentLoading(false);
 
@@ -139,8 +147,12 @@ export const useOnboarding = () => {
     check();
   }, [user, isSnoozed]);
 
+  // Assinou a versão atual (pelo aviso ou ao finalizar um documento): o aviso some.
+  useEffect(() => aoAssinarTermo(() => setTermoDesatualizado(false)), []);
+
   const markLgpdConsentGiven = useCallback(() => {
     setNeedsLgpdConsent(false);
+    setTermoDesatualizado(false);
     setLoading(true);
     if (!user) return;
 
@@ -226,6 +238,7 @@ export const useOnboarding = () => {
     loading,
     needsWelcome,
     needsLgpdConsent,
+    termoDesatualizado,
     lgpdConsentLoading,
     isFirstLaudo,
     laudoCount,

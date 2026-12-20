@@ -199,7 +199,7 @@ export default function MedicosTrial({ parceiro }: { parceiro?: ParceiroLink } =
     { icon: Brain, text: 'IA que gera laudos completos automaticamente' },
     { icon: FileText, text: 'Laudo estruturado com CID-10 para você revisar e assinar' },
     { icon: Clock, text: 'O prontuário pronto no fim da consulta' },
-    { icon: Shield, text: 'Dados 100% seguros e criptografados' },
+    { icon: Shield, text: 'Dados criptografados em trânsito e em repouso, com trilha de auditoria' },
   ];
 
   return (

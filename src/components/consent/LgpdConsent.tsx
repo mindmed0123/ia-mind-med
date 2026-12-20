@@ -19,10 +19,12 @@ interface LgpdConsentProps {
   userId: string;
   onConsentGiven?: () => void;
   forceOpen?: boolean;
+  /** Presente só quando o termo não bloqueia (versão anterior já assinada): permite fechar sem assinar. */
+  onCancel?: () => void;
 }
 
 /** Termo de adesão: o médico marca cada item e assina digitando o nome completo. */
-export const LgpdConsent = ({ userId, onConsentGiven }: LgpdConsentProps) => {
+export const LgpdConsent = ({ userId, onConsentGiven, onCancel }: LgpdConsentProps) => {
   const { toast } = useToast();
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [nome, setNome] = useState("");
@@ -54,15 +56,17 @@ export const LgpdConsent = ({ userId, onConsentGiven }: LgpdConsentProps) => {
   };
 
   return (
-    <Dialog open onOpenChange={() => undefined}>
-      <DialogContent className="max-w-2xl max-h-[92vh] flex flex-col gap-4 p-4 sm:p-6" hideCloseButton>
+    <Dialog open onOpenChange={(o) => { if (!o && onCancel && !submitting) onCancel(); }}>
+      <DialogContent className="max-w-2xl max-h-[92vh] flex flex-col gap-4 p-4 sm:p-6" hideCloseButton={!onCancel}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg sm:text-xl">
             <FileSignature className="w-6 h-6 text-primary shrink-0" />
             Termo de adesão e responsabilidade profissional
           </DialogTitle>
           <DialogDescription>
-            Leia, marque cada item e assine com seu nome completo para usar o MindMed. Versão {TERMO_VERSAO.split("-").reverse().join("/")}.
+            {onCancel
+              ? "O termo foi atualizado. Leia, marque cada item e assine com seu nome completo."
+              : "Leia, marque cada item e assine com seu nome completo para usar o MindMed."} Versão {TERMO_VERSAO.split("-").reverse().join("/")}.
           </DialogDescription>
         </DialogHeader>
 
@@ -113,6 +117,11 @@ export const LgpdConsent = ({ userId, onConsentGiven }: LgpdConsentProps) => {
         </div>
 
         <DialogFooter>
+          {onCancel && (
+            <Button variant="ghost" onClick={onCancel} disabled={submitting} className="w-full sm:w-auto">
+              Agora não
+            </Button>
+          )}
           <Button onClick={handleSubmit} disabled={!allChecked || !nomeOk || submitting} className="w-full sm:w-auto">
             {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
             {submitting ? "Registrando..." : "Assinar e continuar"}

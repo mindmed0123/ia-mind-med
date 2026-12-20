@@ -25,7 +25,6 @@ const VerificarLaudo = () => {
   const [res, setRes] = useState<Resultado | null>(null);
 
   useEffect(() => {
-    document.title = "Verificar laudo · MindMed";
     if (!id || !token) {
       setRes({ valid: false, error: "Código de verificação incompleto." });
       return;

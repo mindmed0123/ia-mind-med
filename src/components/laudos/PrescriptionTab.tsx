@@ -1,3 +1,4 @@
+import { exigirTermoAtual } from '@/lib/termo-gate';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -241,6 +242,8 @@ export function PrescriptionTab({ laudoData, patientData }: PrescriptionTabProps
 
   const handleSave = async () => {
     if (!user) return;
+    // Termo de versão anterior: pede a assinatura da atual antes de finalizar a receita.
+    if (!(await exigirTermoAtual())) return;
     setSaving(true);
 
     try {

@@ -15,8 +15,9 @@ const Footer = () => {
               </span>
             </Link>
             <p className="text-sm text-muted-foreground">
-              O maior inimigo do burnout médico. Reduzimos até 40% do tempo de
-              burocracia clínica.
+              Documentação clínica assistida por IA. A MindMed estrutura anamnese,
+              evolução, laudo e atestado a partir do áudio da consulta; o médico
+              revisa e assina.
             </p>
           </div>
 

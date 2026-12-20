@@ -1,6 +1,7 @@
 /**
  * Termo de adesão que o médico assina ao entrar no MindMed.
- * Mudou o texto? Troque a versão: todos assinam de novo no próximo acesso.
+ * Mudou o texto? Troque a versão: quem já assinou uma versão anterior segue usando
+ * e assina a nova ao finalizar um documento; quem nunca assinou é bloqueado na entrada.
  */
 export const TERMO_VERSAO = '2026-11-24';
 
@@ -83,4 +84,18 @@ export function termoTextoCanonico(): string {
 export function nomeCompletoValido(nome: string): boolean {
   const partes = nome.trim().split(/\s+/).filter((p) => p.replace(/[^\p{L}]/gu, '').length >= 2);
   return partes.length >= 2;
+}
+
+/** Situação do termo para uma conta. */
+export type SituacaoTermo = 'nunca_assinou' | 'desatualizado' | 'em_dia';
+
+/**
+ * Quem nunca assinou é bloqueado antes de tudo. Quem assinou uma versão
+ * anterior entra normalmente e só assina a atual ao finalizar um documento.
+ */
+export function situacaoTermo(
+  perfil: { lgpd_consent_given?: boolean | null; lgpd_consent_version?: string | null } | null | undefined,
+): SituacaoTermo {
+  if (!perfil?.lgpd_consent_given) return 'nunca_assinou';
+  return perfil.lgpd_consent_version === TERMO_VERSAO ? 'em_dia' : 'desatualizado';
 }
